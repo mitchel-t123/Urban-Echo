@@ -244,6 +244,12 @@ body.auth-pending{ visibility:hidden; }
 .phase-title{ font-family:var(--display); font-size:15px; text-transform:uppercase; flex:1; }
 .phase-state{ font-family:var(--mono); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:rgba(22,21,39,0.5); white-space:nowrap; }
 .phase.is-complete .phase-state{ color:var(--forest-deep); }
+.phase-edit{
+  font-family:var(--mono); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em;
+  color:rgba(22,21,39,0.6); background:rgba(22,21,39,0.08); border-radius:100px; padding:4px 12px; flex-shrink:0;
+}
+.phase-head:hover .phase-edit{ background:rgba(22,21,39,0.16); }
+@media(max-width:600px){ .phase-head{ flex-wrap:wrap; row-gap:6px; } .phase-title{ min-width:60%; } }
 .phase-body{ display:none; padding:0 16px 16px; }
 .phase.is-open .phase-body{ display:block; }
 .phase-foot{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px; padding-top:14px; border-top:1.5px solid var(--line); }
@@ -506,9 +512,9 @@ function renderRun(){
   h += '<div class="run-progress"><div class="sop-progress" style="padding:0 0 12px"><div class="progress-track"><div class="progress-fill" style="width:' + (total ? Math.round(ticked / total * 100) : 0) + '%"></div></div><span class="progress-label">' + doneN + ' of ' + ps.length + ' phases &nbsp;·&nbsp; ' + ticked + ' / ' + total + ' items</span></div></div>';
   ps.forEach(function(ph, i){
     var locked = isLocked(i), complete = isDone(i), open = run.state.open === i;
-    var state = complete ? 'Complete ' + fmtTime(run.state.done[i]) : (locked ? 'Locked' : tickedCount(i) + ' / ' + ph.items.length);
+    var state = complete ? 'Completed at ' + fmtTime(run.state.done[i]) : (locked ? 'Locked' : tickedCount(i) + ' / ' + ph.items.length);
     h += '<div class="phase' + (open ? ' is-open' : '') + (complete ? ' is-complete' : '') + (locked ? ' is-locked' : '') + '" data-phase="' + i + '">' +
-      '<button type="button" class="phase-head" data-run="toggle" data-i="' + i + '" aria-expanded="' + open + '"><span class="phase-num">' + (complete ? '✓' : (i + 1)) + '</span><span class="phase-title">' + rEsc(ph.title) + '</span><span class="phase-state">' + state + '</span></button>' +
+      '<button type="button" class="phase-head" data-run="toggle" data-i="' + i + '" aria-expanded="' + open + '"><span class="phase-num">' + (complete ? '✓' : (i + 1)) + '</span><span class="phase-title">' + rEsc(ph.title) + '</span><span class="phase-state">' + state + '</span>' + (complete ? '<span class="phase-edit">Edit</span>' : '') + '</button>' +
       '<div class="phase-body">';
     if(locked){
       h += '<p class="run-note">This opens once "' + rEsc(ps[i - 1].title) + '" is complete. Short on time? You can skip ahead and come back to the earlier phase later.</p><div class="phase-foot"><button type="button" class="btn btn-ghost btn-sm" data-run="skip" data-i="' + i + '">Skip ahead to this phase</button></div>';

@@ -65,6 +65,9 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   check('the email names the person, school, phase and what was missed', /Sam <b>Lee<\/b> completed "Shift Start" at Wesley College/.test(r.mail._subject) && /Items ticked: 1 of 25/.test(r.mail.message) && /NOT ticked/.test(r.mail.message) && /Phases still to do: Pre Show/.test(r.mail.message), r.mail);
   check('the phase is marked complete and the next one opens', r.done && r.open.join() === 'false,true,false,false', r.open);
 
+  r = await page.evaluate(() => ({ state: document.querySelector('.phase[data-phase="0"] .phase-state').textContent, edit: (document.querySelector('.phase[data-phase="0"] .phase-edit') || {}).textContent, other: document.querySelectorAll('.phase:not(.is-complete) .phase-edit').length }));
+  check('a finished phase says "Completed at" the time and has a grey Edit bubble; others do not', /^Completed at \d{1,2}:\d{2}\s?[ap]m$/i.test(r.state) && r.edit === 'Edit' && r.other === 0, r);
+
   // go back and edit a finished phase
   await page.locator('[data-run=toggle][data-i="0"]').click();
   await page.locator('.phase[data-phase="0"] .checklist-item').nth(1).click();
