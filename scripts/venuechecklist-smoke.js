@@ -44,7 +44,7 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
     html: document.getElementById('runApp').innerHTML.includes('<b>Lee</b>'),
   }));
   check('dropdown lists the schools, starting with a prompt, in name order', r.schools[0].startsWith('Choose') && r.schools.includes("St Hilda's Anglican School for Girls") && r.schools.includes('Northshore Christian Grammar School') && r.schools.length === 15, r.schools);
-  check('name fills in from the login and is shown as plain text', r.name === 'SAM <B>LEE</B>' && !r.html, r);
+  check('name fills in from the login and is shown as plain text', r.name === 'Sam <b>Lee</b>' && !r.html, r);
 
   await page.locator('[data-run=start]').click();
   check('starting without a school asks for one', /choose your school/i.test(await page.locator('#runStartNote').textContent()) && !(await page.locator('.phase').count()));
@@ -54,7 +54,7 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   await page.waitForFunction(() => window.__db.length === 1);
   r = await page.evaluate(() => ({ phases: [...document.querySelectorAll('.phase-title')].map(e => e.textContent), states: [...document.querySelectorAll('.phase-state')].map(e => e.textContent), meta: document.getElementById('run-meta').textContent, row: window.__db[0] }));
   check('four phases show; the first is open and the rest are locked', r.phases.join() === 'Shift Start,Pre Show,During Show,Packdown & Reset' && r.states[1] === 'Locked' && r.states[3] === 'Locked' && await page.locator('.phase.is-open').count() === 1, r);
-  check('the run is saved with school, name, date and start time', r.row && r.row.school === 'Wesley College' && r.row.user_name === 'SAM <B>LEE</B>' && r.row.event_date === today && !!r.row.started_at, r.row);
+  check('the run is saved with school, name, date and start time', r.row && r.row.school === 'Wesley College' && r.row.user_name === 'Sam <b>Lee</b>' && r.row.event_date === today && !!r.row.started_at, r.row);
 
   // phase 1: tick one item, complete with confirmation, email goes out
   await page.locator('.phase[data-phase="0"] .checklist-item').first().click();
@@ -62,7 +62,7 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   await page.waitForFunction(() => window.__mail.length === 1);
   r = await page.evaluate(() => ({ mail: window.__mail[0], open: [...document.querySelectorAll('.phase')].map(p => p.classList.contains('is-open')), done: document.querySelector('.phase[data-phase="0"]').classList.contains('is-complete'), dialogs: 0 }));
   check('completing a phase asks about unticked items', dialogs.some(d => /not ticked/.test(d)), dialogs);
-  check('the email names the person, school, phase and what was missed', /SAM <B>LEE<\/B> completed "Shift Start" at Wesley College/.test(r.mail._subject) && /Items ticked: 1 of 25/.test(r.mail.message) && /NOT ticked/.test(r.mail.message) && /Phases still to do: Pre Show/.test(r.mail.message), r.mail);
+  check('the email names the person, school, phase and what was missed', /Sam <b>Lee<\/b> completed "Shift Start" at Wesley College/.test(r.mail._subject) && /Items ticked: 1 of 25/.test(r.mail.message) && /NOT ticked/.test(r.mail.message) && /Phases still to do: Pre Show/.test(r.mail.message), r.mail);
   check('the phase is marked complete and the next one opens', r.done && r.open.join() === 'false,true,false,false', r.open);
 
   // go back and edit a finished phase
@@ -92,13 +92,17 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   await page.waitForFunction(() => !document.querySelector('.run-banner.warn'));
   check('a failed email shows a warning and can be resent', true);
 
-  // finish the last phase
+  // finish the last phase, then mark the event complete
   await page.locator('[data-phase="3"] .phase-head').click();
   await page.locator('[data-run=complete][data-i="3"]').click();
   await page.waitForSelector('.run-banner.ok');
-  await page.waitForFunction(() => window.__db[0].finished_at);
-  r = await page.evaluate(() => ({ fin: window.__db[0].finished_at, mails: window.__mail.length }));
-  check('finishing every phase shows a thank you and marks the run finished', !!r.fin && r.mails >= 4, r);
+  check('when every phase is done it tells them to mark the event complete', /Mark event as complete/i.test(await page.locator('.run-banner.ok').textContent()) && await page.evaluate(() => !window.__db[0].finished_at));
+  const btns = await page.locator('.run-actions button').allTextContents();
+  check('Mark Event as Complete sits to the left of Start a new checklist', btns.join('|') === 'Mark Event as Complete|Start a new checklist', btns);
+  await page.locator('[data-run=finish]').click();
+  await page.waitForFunction(() => window.__db[0].finished_at && window.__mail.some(m => /marked the event complete/.test(m._subject)));
+  r = await page.evaluate(() => ({ mail: window.__mail[window.__mail.length - 1], banner: document.querySelector('.run-banner.ok').textContent, btn: !!document.querySelector('[data-run=finish]') }));
+  check('marking the event complete emails a summary and shows the finish message', /Sam <b>Lee<\/b> marked the event complete at Wesley College/.test(r.mail._subject) && /Packdown & Reset: completed/.test(r.mail.message) && /Event marked complete at/.test(r.banner) && !r.btn, r);
 
   // a finished run is not offered again; an unfinished one is picked up after a reload
   await page.reload();
@@ -127,7 +131,19 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   await page.evaluate(() => sessionStorage.clear());
   await page.goto(BASE + '/portal/venuechecklist/index.html');
   await page.waitForSelector('#runSchool');
-  check('a first-name-only login uses the full name from the crew profile, in capitals', (await page.locator('.run-field:nth-child(2) .run-value').textContent()) === "PAT O'BRIEN");
+  check('a first-name-only login uses the full name from the crew profile, with normal capitals', (await page.locator('.run-field:nth-child(2) .run-value').textContent()) === "Pat O'Brien");
+
+  r = await page.evaluate(() => [niceName('mitchel tinsley'), niceName('MITCHEL TINSLEY'), niceName("pat o'brien"), niceName('Anne-Marie McDonald')]);
+  check('all-lower or all-caps names are tidied; mixed-case names are left alone', r.join('|') === "Mitchel Tinsley|Mitchel Tinsley|Pat O'Brien|Anne-Marie McDonald", r);
+  // finishing early asks first and says what was not done
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto(BASE + '/portal/venuechecklist/index.html');
+  await page.waitForSelector('#runSchool');
+  await page.selectOption('#runSchool', 'Hale School'); await page.locator('[data-run=start]').click();
+  const before = dialogs.length;
+  await page.locator('[data-run=finish]').click();
+  await page.waitForFunction(() => window.__mail.some(m => /marked the event complete at Hale School/.test(m._subject)));
+  check('marking complete early asks first, and the email says which phases were not completed', /4 phases are not completed/.test(dialogs[before]) && /Shift Start: NOT completed/.test(await page.evaluate(() => window.__mail[window.__mail.length - 1].message)), dialogs.slice(before));
 
   check('no uncaught page errors', errors.length === 0, errors);
   await browser.close();

@@ -405,6 +405,11 @@ function fmtDate(iso){ var p = iso.split('-'); return new Date(+p[0], +p[1] - 1,
 function fmtTime(iso){ return new Date(iso).toLocaleTimeString('en-AU', { hour:'numeric', minute:'2-digit' }); }
 function runKey(){ return 'ue-run-' + (runMe ? runMe.id : 'anon'); }
 
+// "mitchel tinsley" or "MITCHEL TINSLEY" becomes "Mitchel Tinsley". Names already in mixed case are left alone.
+function niceName(n){
+  if(n !== n.toLowerCase() && n !== n.toUpperCase()) return n;
+  return n.toLowerCase().replace(/(^|[\s'’-])([a-z])/g, function(_, a, b){ return a + b.toUpperCase(); });
+}
 function newRun(school){
   var now = new Date();
   return {
@@ -453,22 +458,37 @@ function runEmailText(i){
   lines.push('', left.length ? 'Phases still to do: ' + left.map(function(n){ return phases()[n].title; }).join(', ') : 'All phases are now complete.');
   return lines.join('\n');
 }
+async function postEmail(key, body){
+  if(run.user_email) body.email = run.user_email;
+  try {
+    var res = await fetch(EMAIL_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body:JSON.stringify(body) });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    run.state.emailed[key] = new Date().toISOString();
+    runEmailFailed = runEmailFailed.filter(function(n){ return n !== key; });
+  } catch(e){
+    if(runEmailFailed.indexOf(key) === -1) runEmailFailed.push(key);
+  }
+  saveRun(); renderRun();
+}
+function eventEmailText(){
+  var ps = phases();
+  var lines = ['Crew member: ' + run.user_name, 'School: ' + run.school, 'Event date: ' + fmtDate(run.event_date),
+    'Started: ' + fmtTime(run.started_at), 'Event marked complete: ' + fmtTime(run.finished_at), '', 'Phases:'];
+  ps.forEach(function(ph, n){
+    lines.push('- ' + ph.title + ': ' + (isDone(n) ? 'completed ' + fmtTime(run.state.done[n]) : 'NOT completed') + ' (' + tickedCount(n) + ' of ' + ph.items.length + ' items ticked)');
+  });
+  return lines.join('\n');
+}
+function sendEventEmail(){
+  return postEmail('event', { _subject: run.user_name + ' marked the event complete at ' + run.school, name: run.user_name, school: run.school, event_date: run.event_date, message: eventEmailText() });
+}
 async function sendPhaseEmail(i){
   var body = {
     _subject: run.user_name + ' completed "' + phases()[i].title + '" at ' + run.school,
     name: run.user_name, school: run.school, phase: phases()[i].title, event_date: run.event_date,
     message: runEmailText(i)
   };
-  if(run.user_email) body.email = run.user_email;
-  try {
-    var res = await fetch(EMAIL_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body:JSON.stringify(body) });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    run.state.emailed[i] = new Date().toISOString();
-    runEmailFailed = runEmailFailed.filter(function(n){ return n !== i; });
-  } catch(e){
-    if(runEmailFailed.indexOf(i) === -1) runEmailFailed.push(i);
-  }
-  saveRun(); renderRun();
+  return postEmail(i, body);
 }
 
 function renderRun(){
@@ -480,7 +500,8 @@ function renderRun(){
   var ticked = ps.reduce(function(a, p, n){ return a + tickedCount(n); }, 0);
   var h = '';
   if(runEmailFailed.length) h += '<div class="run-banner warn" role="alert">Your progress is saved, but the email to Mitchel did not send. <button type="button" class="btn btn-sm" data-run="retry">Send it again</button></div>';
-  if(run.finished_at) h += '<div class="run-banner ok">All phases complete. Thanks, ' + rEsc(run.user_name.split(' ')[0]) + '!</div>';
+  if(run.finished_at) h += '<div class="run-banner ok">Event marked complete at ' + fmtTime(run.finished_at) + '. Thanks, ' + rEsc(run.user_name.split(' ')[0]) + '!</div>';
+  else if(doneN === ps.length) h += '<div class="run-banner ok">All phases are done. Press "Mark event as complete" at the bottom to finish.</div>';
   h += '<div class="run-fields">' + field('School', run.school) + field('Crew member', run.user_name) + field('Event date', fmtDate(run.event_date)) + field('Started', fmtTime(run.started_at)) + '</div>';
   h += '<div class="run-progress"><div class="sop-progress" style="padding:0 0 12px"><div class="progress-track"><div class="progress-fill" style="width:' + (total ? Math.round(ticked / total * 100) : 0) + '%"></div></div><span class="progress-label">' + doneN + ' of ' + ps.length + ' phases &nbsp;·&nbsp; ' + ticked + ' / ' + total + ' items</span></div></div>';
   ps.forEach(function(ph, i){
@@ -502,7 +523,7 @@ function renderRun(){
     }
     h += '</div></div>';
   });
-  h += '<div class="run-actions" style="margin-top:18px"><button type="button" class="btn btn-ghost btn-sm" data-run="new">Start a new checklist</button></div>';
+  h += '<div class="run-actions" style="margin-top:18px">' + (run.finished_at ? '' : '<button type="button" class="btn btn-sm" data-run="finish">Mark Event as Complete</button>') + '<button type="button" class="btn btn-ghost btn-sm" data-run="new">Start a new checklist</button></div>';
   app.innerHTML = h;
   document.getElementById('run-meta').textContent = run.school + ' · ' + fmtDate(run.event_date);
 }
@@ -534,11 +555,15 @@ function runClick(e){
     if(left > 0 && !confirm(left + ' item' + (left === 1 ? ' is' : 's are') + ' not ticked. Complete this phase anyway?')) return;
     run.state.done[i] = new Date().toISOString();
     var ps = phases();
-    run.finished_at = ps.every(function(_, n){ return isDone(n); }) ? new Date().toISOString() : null;
-    run.state.open = (i + 1 < ps.length && !run.finished_at) ? i + 1 : -1;
+    run.state.open = (i + 1 < ps.length) ? i + 1 : -1;
     sendPhaseEmail(i);
+  } else if(act === 'finish'){
+    var open = phases().filter(function(_, n){ return !isDone(n); }).length;
+    if(open > 0 && !confirm(open + ' phase' + (open === 1 ? ' is' : 's are') + ' not completed. Mark the event as complete anyway?')) return;
+    run.finished_at = new Date().toISOString(); run.state.open = -1;
+    sendEventEmail();
   } else if(act === 'retry'){
-    runEmailFailed.slice().forEach(sendPhaseEmail);
+    runEmailFailed.slice().forEach(function(k){ if(k === 'event') sendEventEmail(); else sendPhaseEmail(k); });
   } else if(act === 'new'){
     if(!confirm('Start a new checklist? This one stays saved.')) return;
     if(run && !run.finished_at){ pushRun(); }
@@ -565,7 +590,8 @@ async function startRuns(user, client){
       if(full) runMe.name = full;
     } catch(e){}
   }
-  runMe.name = (runMe.name || email.split('@')[0] || 'Crew member').replace(/\s+/g, ' ').trim().toUpperCase();
+  runMe.name = (runMe.name || email.split('@')[0] || 'Crew member').replace(/\s+/g, ' ').trim();
+  runMe.name = niceName(runMe.name);
   document.getElementById('runApp').addEventListener('click', runClick);
   document.getElementById('runApp').addEventListener('keydown', runKeys);
   try { var raw = localStorage.getItem(runKey()); if(raw){ var r = JSON.parse(raw); if(r && r.state && !r.finished_at) run = r; } } catch(e){}
