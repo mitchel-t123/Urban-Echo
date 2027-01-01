@@ -18,7 +18,7 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
     body: "window.Clerk={load:async()=>{},session:{getToken:async()=>'tok'},user:{id:'user_TEST1234567890',fullName:'Sam <b>Lee</b>',emailAddresses:[{emailAddress:'sam@example.com'}],publicMetadata:{role:'team'}}};",
   }));
   await page.addInitScript(() => {
-    window.__db = JSON.parse(sessionStorage.getItem('__db') || '[]'); window.__mail = []; window.__mailFail = false; window.__profile = [];
+    window.__db = JSON.parse(sessionStorage.getItem('__db') || '[]'); window.__mail = []; window.__fb = []; window.__fbFail = false; window.__mailFail = false; window.__profile = [];
     window.supabase = { createClient() { return { from(table) {
       let filter = null;
       const b = {
@@ -31,6 +31,7 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
     const realFetch = window.fetch.bind(window);
     window.fetch = (u, init) => {
       if (!/formspree\.io/.test(String(u))) return realFetch(u, init);
+      if (/xqpbjjjl/.test(String(u))) { window.__fb.push(JSON.parse(init.body)); return Promise.resolve(new Response('{}', { status: window.__fbFail ? 500 : 200 })); }
       window.__mail.push(JSON.parse(init.body));
       return Promise.resolve(new Response('{}', { status: window.__mailFail ? 500 : 200 }));
     };
@@ -105,7 +106,7 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   await page.locator('[data-run=complete][data-i="3"]').click();
   await page.waitForSelector('.run-banner.ok');
   check('when every phase is done it tells them to mark the event complete', /Mark event as complete/i.test(await page.locator('.run-banner.ok').textContent()) && await page.evaluate(() => !window.__db[0].finished_at));
-  const btns = await page.locator('.run-actions button').allTextContents();
+  const btns = await page.locator('#runApp .run-actions button').allTextContents();
   check('Mark Event as Complete sits to the left of Start a new checklist', btns.join('|') === 'Mark Event as Complete|Start a new checklist', btns);
   const green = await page.locator('[data-run=finish]').evaluate(e => getComputedStyle(e).backgroundColor);
   check('Mark Event as Complete is green', green === 'rgb(74, 174, 116)', green);
@@ -124,13 +125,13 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   await page.waitForFunction(() => window.__db.length === 2 && (window.__db[1].state.ticks[0] || []).some(Boolean));
   await page.reload();
   await page.waitForSelector('.phase');
-  r = await page.evaluate(() => ({ school: document.querySelector('.run-field .run-value').textContent, ticked: document.querySelectorAll('.phase[data-phase="0"] .checklist-item.checked').length }));
+  r = await page.evaluate(() => ({ school: document.querySelector('.run-school-btn span').textContent, ticked: document.querySelectorAll('.phase[data-phase="0"] .checklist-item.checked').length }));
   check('an unfinished checklist is still there after a reload, with its ticks', r.school === "St Hilda's Anglican School for Girls" && r.ticked === 1, r);
   // on a different phone: nothing saved on the device, so it comes back from the database
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForSelector('.phase');
-  r = await page.evaluate(() => ({ school: document.querySelector('.run-field .run-value').textContent, ticked: document.querySelectorAll('.phase[data-phase="0"] .checklist-item.checked').length }));
+  r = await page.evaluate(() => ({ school: document.querySelector('.run-school-btn span').textContent, ticked: document.querySelectorAll('.phase[data-phase="0"] .checklist-item.checked').length }));
   check('it also comes back from the database when the device has nothing saved', r.school === "St Hilda's Anglican School for Girls" && r.ticked === 1, r);
 
   // a login that only has a first name uses the full name from the crew profile
@@ -166,6 +167,35 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   await page.locator('[data-run=retry]').click();
   await page.waitForFunction(() => !document.querySelector('.run-banner.warn'));
   check('resending the finish email works', await page.evaluate(n => window.__mail.length === n + 1, mailsBefore));
+
+  // clicking the school on a filled-in form offers a new form, after a warning
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto(BASE + '/portal/venuechecklist/index.html');
+  await page.waitForSelector('#runSchool');
+  await page.selectOption('#runSchool', 'Carey Baptist College'); await page.locator('[data-run=start]').click();
+  await page.locator('.phase[data-phase="0"] .checklist-item').first().click();
+  const d0 = dialogs.length;
+  await page.locator('[data-run=switch]').click();
+  await page.waitForSelector('#runSchool');
+  check('clicking the school on a filled-in form warns, then offers a new form', /already filled in/.test(dialogs[d0] || '') && await page.locator('.phase').count() === 0, dialogs.slice(d0));
+  check('the old form is still saved', await page.evaluate(() => window.__db.some(x => x.school === 'Carey Baptist College')));
+
+  // form feedback
+  check('the feedback form starts closed', await page.locator('#fbForm').isHidden());
+  await page.locator('#fbOpen').click();
+  check('Form feedback opens a form with the name filled in', (await page.locator('#fbName').inputValue()) === "Pat O'Brien");
+  await page.locator('#fbSend').click();
+  check('an empty comment is not sent', /write a comment/.test(await page.locator('#fbStatus').textContent()) && await page.evaluate(() => window.__fb.length === 0));
+  await page.locator('#fbComment').fill('The Pre Show list is missing the foyer lights.');
+  await page.evaluate(() => { window.__fbFail = true; });
+  await page.locator('#fbSend').click();
+  await page.waitForFunction(() => /did not send/.test(document.getElementById('fbStatus').textContent));
+  check('a failed send keeps the comment and says so', (await page.locator('#fbComment').inputValue()).length > 0);
+  await page.evaluate(() => { window.__fbFail = false; });
+  await page.locator('#fbSend').click();
+  await page.waitForFunction(() => /Thank you/.test(document.getElementById('fbStatus').textContent));
+  r = await page.evaluate(() => ({ fb: window.__fb[window.__fb.length - 1], mailsToChecklist: window.__mail.length }));
+  check('feedback goes to its own form with the name and comment', r.fb.name === "Pat O'Brien" && r.fb.comment === 'The Pre Show list is missing the foyer lights.' && /feedback/i.test(r.fb._subject), r);
 
   check('no uncaught page errors', errors.length === 0, errors);
   await browser.close();

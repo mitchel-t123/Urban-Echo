@@ -231,6 +231,18 @@ body.auth-pending{ visibility:hidden; }
   background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%23161527' stroke-width='2' fill='none' stroke-linecap='round'/></svg>") no-repeat right 18px center;
   border-color:var(--ink); cursor:pointer; -webkit-appearance:none; appearance:none; padding-right:44px;
 }
+.run-field button.run-value{ display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; text-align:left; border-color:var(--ink); }
+.run-field button.run-value:hover{ background:var(--cream-deep); }
+.run-feedback{ background:var(--paper); border:2.5px solid var(--ink); border-radius:20px; box-shadow:5px 5px 0 var(--ink); padding:22px 24px; margin-top:8px; }
+.run-feedback h2{ font-family:var(--display); font-size:16px; text-transform:uppercase; letter-spacing:-0.01em; margin-bottom:8px; }
+.run-feedback p{ font-size:14.5px; line-height:1.6; color:rgba(22,21,39,0.8); margin-bottom:14px; }
+.run-feedback form{ margin-top:16px; display:flex; flex-direction:column; gap:14px; }
+.run-feedback form[hidden]{ display:none; }
+.run-feedback label{ display:block; font-family:var(--mono); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:rgba(22,21,39,0.5); margin-bottom:6px; }
+.run-feedback input, .run-feedback textarea{ width:100%; font-family:var(--body); font-size:15px; color:var(--ink); background:#fff; border:2px solid var(--ink); border-radius:12px; padding:11px 14px; }
+.run-feedback textarea{ min-height:120px; resize:vertical; }
+.run-feedback [role=status]{ font-size:14px; font-weight:600; margin:0; }
+.run-feedback [role=status].bad{ color:#8a2a0d; }
 .run-actions{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
 .run-banner{ margin:0 0 16px; padding:12px 16px; border-radius:12px; font-size:13.5px; font-weight:600; line-height:1.5; }
 .run-banner.ok{ background:rgba(74,174,116,0.12); border:1.5px solid rgba(74,174,116,0.4); }
@@ -314,6 +326,17 @@ body.auth-pending{ visibility:hidden; }
       <div id="runApp" class="run-app"><p class="run-note">Loading…</p></div>
     </div><!-- /sop-card -->
 
+    <section class="run-feedback" id="feedback" aria-label="Form feedback">
+      <h2>Notice something?</h2>
+      <p>Got a recommendation? If you spot an error, or have an idea that would make this form better, let us know.</p>
+      <button type="button" class="btn btn-ghost" id="fbOpen" aria-expanded="false" aria-controls="fbForm">Form feedback</button>
+      <form id="fbForm" hidden novalidate>
+        <div><label for="fbName">Your name</label><input type="text" id="fbName" maxlength="80" autocomplete="name"></div>
+        <div><label for="fbComment">Comment</label><textarea id="fbComment" maxlength="2000" placeholder="What did you notice, or what would you change?"></textarea></div>
+        <div class="run-actions"><button type="submit" class="btn" id="fbSend">Send feedback</button><p id="fbStatus" role="status"></p></div>
+      </form>
+    </section>
+
   </div><!-- /sop-list -->
 </div><!-- /wrap -->
 
@@ -321,6 +344,7 @@ body.auth-pending{ visibility:hidden; }
 // ── Venue checklist run: school, auto-filled details, phases, emails ──
 var SUPABASE_URL = 'https://wqmtdccrclhhtiwfgcgl.supabase.co';
 var SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxbXRkY2NyY2xoaHRpd2ZnY2dsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxNDk3OTEsImV4cCI6MjA5OTcyNTc5MX0.6FQZFzUJirFogCdJvzLYU-obG0RYFhtOpYZ1odlqP5M';
+var FEEDBACK_ENDPOINT = 'https://formspree.io/f/xqpbjjjl';
 var EMAIL_ENDPOINT = 'https://formspree.io/f/xyejvvnl';
 
 // One entry per checklist. Add a school's own checklist here and point the school at it below.
@@ -538,7 +562,7 @@ function renderRun(){
   if(runEmailFailed.length) h += '<div class="run-banner warn" role="alert">Your progress is saved, but the email to Mitchel did not send. <button type="button" class="btn btn-sm" data-run="retry">Send it again</button></div>';
   if(run.finished_at) h += '<div class="run-banner ok">Event marked complete at ' + fmtTime(run.finished_at) + '. Thanks, ' + rEsc(run.user_name.split(' ')[0]) + '!</div>';
   else if(doneN === ps.length) h += '<div class="run-banner ok">All phases are done. Press "Mark event as complete" at the bottom to finish.</div>';
-  h += '<div class="run-fields">' + field('School', run.school) + field('Crew member', run.user_name) + field('Event date', fmtDate(run.event_date)) + field('Started', fmtTime(run.started_at)) + '</div>';
+  h += '<div class="run-fields"><div class="run-field"><label>School</label><button type="button" class="run-value run-school-btn" data-run="switch" aria-label="School: ' + rEsc(run.school) + '. Tap to start a new checklist for a different school"><span>' + rEsc(run.school) + '</span><span class="phase-edit">Change</span></button></div>' + field('Crew member', run.user_name) + field('Event date', fmtDate(run.event_date)) + field('Started', fmtTime(run.started_at)) + '</div>';
   h += '<div class="run-progress"><div class="sop-progress" style="padding:0 0 12px"><div class="progress-track"><div class="progress-fill" style="width:' + (total ? Math.round(ticked / total * 100) : 0) + '%"></div></div><span class="progress-label">' + doneN + ' of ' + ps.length + ' phases &nbsp;·&nbsp; ' + ticked + ' / ' + total + ' items</span></div></div>';
   ps.forEach(function(ph, i){
     var locked = isLocked(i), complete = isDone(i), open = run.state.open === i;
@@ -608,8 +632,8 @@ function runClick(e){
   } else if(act === 'retry'){
     if(finishedEmailFailed){ var fr = finishedEmailFailed; postEmail(fr, 'event', { _subject: fr.user_name + ' marked the event complete at ' + fr.school, name: fr.user_name, school: fr.school, event_date: fr.event_date, message: eventEmailText(fr) }); }
     runEmailFailed.slice().forEach(function(k){ sendPhaseEmail(k); });
-  } else if(act === 'new'){
-    if(!confirm('Start a new checklist? This one stays saved.')) return;
+  } else if(act === 'new' || act === 'switch'){
+    if(!confirm(act === 'switch' ? 'This checklist is already filled in. Start a new checklist for a different school? This one stays saved and nothing is lost.' : 'Start a new checklist? This one stays saved.')) return;
     if(run && !run.finished_at){ pushRun(); }
     try { localStorage.removeItem(runKey()); } catch(e){}
     run = null; runEmailFailed = []; renderRun();
@@ -620,6 +644,30 @@ function runKeys(e){
   if((e.key === 'Enter' || e.key === ' ') && e.target.matches('.checklist-item[data-run]')){ e.preventDefault(); e.target.click(); }
 }
 
+function initFeedback(){
+  var open = document.getElementById('fbOpen'), form = document.getElementById('fbForm'), status = document.getElementById('fbStatus');
+  open.addEventListener('click', function(){
+    form.hidden = !form.hidden; open.setAttribute('aria-expanded', String(!form.hidden));
+    if(!form.hidden) document.getElementById('fbComment').focus();
+  });
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    var nameEl = document.getElementById('fbName'), commentEl = document.getElementById('fbComment'), btn = document.getElementById('fbSend');
+    var name = nameEl.value.replace(/\s+/g, ' ').trim().slice(0, 80), comment = commentEl.value.replace(/\r\n?/g, '\n').trim().slice(0, 2000);
+    status.className = '';
+    if(!comment){ status.className = 'bad'; status.textContent = 'Please write a comment first.'; commentEl.focus(); return; }
+    btn.disabled = true; status.textContent = 'Sending…';
+    try {
+      var res = await fetch(FEEDBACK_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
+        body: JSON.stringify({ _subject: 'Venue checklist feedback from ' + (name || 'a crew member'), name: name || '(no name)', comment: comment, page: 'Venue Checklist' }) });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      commentEl.value = ''; status.textContent = 'Thank you! Your feedback has been sent.';
+    } catch(err){
+      status.className = 'bad'; status.textContent = 'Sorry, that did not send. Your comment is still here, so please try again.';
+    }
+    btn.disabled = false;
+  });
+}
 async function startRuns(user, client){
   runDb = client || null;
   var email = user.emailAddresses && user.emailAddresses[0] && user.emailAddresses[0].emailAddress || '';
@@ -636,6 +684,8 @@ async function startRuns(user, client){
   }
   runMe.name = (runMe.name || email.split('@')[0] || 'Crew member').replace(/\s+/g, ' ').trim();
   runMe.name = niceName(runMe.name);
+  document.getElementById('fbName').value = runMe.name;
+  initFeedback();
   document.getElementById('runApp').addEventListener('click', runClick);
   document.getElementById('runApp').addEventListener('keydown', runKeys);
   try { var raw = localStorage.getItem(runKey()); if(raw){ var r = JSON.parse(raw); if(r && r.state && !r.finished_at) run = r; } } catch(e){}
