@@ -402,7 +402,7 @@ var SCHOOLS = [
 ];
 var SCHOOL_CHECKLIST = {}; // school name -> key in CHECKLIST_DATA. Schools not listed use "general".
 
-var runDb = null, runMe = null, run = null, runDirty = null, runEmailFailed = [];
+var runNotice = null, finishedEmailFailed = null, runDb = null, runMe = null, run = null, runDirty = null, runEmailFailed = [];
 function rEsc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function plain(html){ var d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
 function checklistFor(school){ return CHECKLIST_DATA[SCHOOL_CHECKLIST[school]] || CHECKLIST_DATA.general; }
@@ -437,12 +437,13 @@ function saveRun(){
   clearTimeout(runDirty);
   runDirty = setTimeout(pushRun, 600);
 }
-async function pushRun(){
-  if(!runDb || !run) return;
+async function pushRun(r){
+  r = r || run;
+  if(!runDb || !r) return;
   try {
-    var row = { id:run.id, user_id:run.user_id, user_name:run.user_name, user_email:run.user_email, school:run.school,
-      checklist:run.checklist, event_date:run.event_date, started_at:run.started_at, finished_at:run.finished_at,
-      state:run.state, updated_at:new Date().toISOString() };
+    var row = { id:r.id, user_id:r.user_id, user_name:r.user_name, user_email:r.user_email, school:r.school,
+      checklist:r.checklist, event_date:r.event_date, started_at:r.started_at, finished_at:r.finished_at,
+      state:r.state, updated_at:new Date().toISOString() };
     var res = await runDb.from('checklist_runs').upsert(row);
     if(res && res.error) console.warn('Checklist not saved to the database:', res.error.message);
   } catch(e){ console.warn('Checklist not saved to the database:', e && e.message); }
@@ -464,29 +465,33 @@ function runEmailText(i){
   lines.push('', left.length ? 'Phases still to do: ' + left.map(function(n){ return phases()[n].title; }).join(', ') : 'All phases are now complete.');
   return lines.join('\n');
 }
-async function postEmail(key, body){
-  if(run.user_email) body.email = run.user_email;
+async function postEmail(r, key, body){
+  if(r.user_email) body.email = r.user_email;
+  var ok = false;
   try {
     var res = await fetch(EMAIL_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body:JSON.stringify(body) });
     if(!res.ok) throw new Error('HTTP ' + res.status);
-    run.state.emailed[key] = new Date().toISOString();
+    r.state.emailed[key] = new Date().toISOString(); ok = true;
+  } catch(e){}
+  if(r === run){
     runEmailFailed = runEmailFailed.filter(function(n){ return n !== key; });
-  } catch(e){
-    if(runEmailFailed.indexOf(key) === -1) runEmailFailed.push(key);
+    if(!ok) runEmailFailed.push(key);
+    saveRun();
+  } else {
+    // a finished event whose form has already been replaced by a new one
+    finishedEmailFailed = ok ? null : r;
+    pushRun(r);
   }
-  saveRun(); renderRun();
+  renderRun();
 }
-function eventEmailText(){
-  var ps = phases();
-  var lines = ['Crew member: ' + run.user_name, 'School: ' + run.school, 'Event date: ' + fmtDate(run.event_date),
-    'Started: ' + fmtTime(run.started_at), 'Event marked complete: ' + fmtTime(run.finished_at), '', 'Phases:'];
+function eventEmailText(r){
+  var ps = (CHECKLIST_DATA[r.checklist] || CHECKLIST_DATA.general).phases;
+  var lines = ['Crew member: ' + r.user_name, 'School: ' + r.school, 'Event date: ' + fmtDate(r.event_date),
+    'Started: ' + fmtTime(r.started_at), 'Event marked complete: ' + fmtTime(r.finished_at), '', 'Phases:'];
   ps.forEach(function(ph, n){
-    lines.push('- ' + ph.title + ': ' + (isDone(n) ? 'completed ' + fmtTime(run.state.done[n]) : 'NOT completed') + ' (' + tickedCount(n) + ' of ' + ph.items.length + ' items ticked)');
+    lines.push('- ' + ph.title + ': ' + (r.state.done[n] ? 'completed ' + fmtTime(r.state.done[n]) : 'NOT completed') + ' (' + ((r.state.ticks[n] || []).filter(Boolean).length) + ' of ' + ph.items.length + ' items ticked)');
   });
   return lines.join('\n');
-}
-function sendEventEmail(){
-  return postEmail('event', { _subject: run.user_name + ' marked the event complete at ' + run.school, name: run.user_name, school: run.school, event_date: run.event_date, message: eventEmailText() });
 }
 async function sendPhaseEmail(i){
   var body = {
@@ -494,13 +499,19 @@ async function sendPhaseEmail(i){
     name: run.user_name, school: run.school, phase: phases()[i].title, event_date: run.event_date,
     message: runEmailText(i)
   };
-  return postEmail(i, body);
+  return postEmail(run, i, body);
 }
 
 function renderRun(){
   var app = document.getElementById('runApp'); if(!app) return;
   if(!runMe){ return; }
-  if(!run){ app.innerHTML = startScreen(); return; }
+  if(!run){
+    var n = '';
+    if(finishedEmailFailed) n += '<div class="run-banner warn" role="alert">The event is marked complete and saved, but the email to Mitchel did not send. <button type="button" class="btn btn-sm" data-run="retry">Send it again</button></div>';
+    else if(runNotice) n += '<div class="run-banner ok">Event at ' + rEsc(runNotice.school) + ' marked complete at ' + fmtTime(runNotice.finished_at) + '. Thanks, ' + rEsc(runNotice.user_name.split(' ')[0]) + '! A new checklist is ready below.</div>';
+    document.getElementById('run-meta').textContent = 'Pick your school, then work through each phase';
+    app.innerHTML = n + startScreen(); return;
+  }
   var ps = phases(), doneN = ps.filter(function(_, n){ return isDone(n); }).length;
   var total = ps.reduce(function(a, p){ return a + p.items.length; }, 0);
   var ticked = ps.reduce(function(a, p, n){ return a + tickedCount(n); }, 0);
@@ -529,7 +540,7 @@ function renderRun(){
     }
     h += '</div></div>';
   });
-  h += '<div class="run-actions" style="margin-top:18px">' + (run.finished_at ? '' : '<button type="button" class="btn btn-sm" data-run="finish">Mark Event as Complete</button>') + '<button type="button" class="btn btn-ghost btn-sm" data-run="new">Start a new checklist</button></div>';
+  h += '<div class="run-actions" style="margin-top:18px">' + (run.finished_at ? '' : '<button type="button" class="btn btn-sm" data-run="finish" style="background:var(--forest);border-color:var(--forest-deep);color:#fff">Mark Event as Complete</button>') + '<button type="button" class="btn btn-ghost btn-sm" data-run="new">Start a new checklist</button></div>';
   app.innerHTML = h;
   document.getElementById('run-meta').textContent = run.school + ' · ' + fmtDate(run.event_date);
 }
@@ -548,7 +559,7 @@ function runClick(e){
   if(act === 'start'){
     var sel = document.getElementById('runSchool');
     if(!sel.value){ document.getElementById('runStartNote').textContent = 'Please choose your school first.'; sel.focus(); return; }
-    run = newRun(sel.value); run.state.open = 0; saveRun(); renderRun();
+    runNotice = null; run = newRun(sel.value); run.state.open = 0; saveRun(); renderRun();
   } else if(act === 'toggle'){
     run.state.open = (run.state.open === i) ? -1 : i; saveRun(); renderRun();
   } else if(act === 'tick'){
@@ -566,10 +577,18 @@ function runClick(e){
   } else if(act === 'finish'){
     var open = phases().filter(function(_, n){ return !isDone(n); }).length;
     if(open > 0 && !confirm(open + ' phase' + (open === 1 ? ' is' : 's are') + ' not completed. Mark the event as complete anyway?')) return;
-    run.finished_at = new Date().toISOString(); run.state.open = -1;
-    sendEventEmail();
+    var done = run;
+    done.finished_at = new Date().toISOString(); done.state.open = -1;
+    finishedEmailFailed = null;
+    pushRun(done);
+    // the event is finished: send the summary, and put a fresh form on screen
+    try { localStorage.removeItem(runKey()); } catch(e){}
+    runEmailFailed = []; runNotice = done;
+    run = null; renderRun(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    postEmail(done, 'event', { _subject: done.user_name + ' marked the event complete at ' + done.school, name: done.user_name, school: done.school, event_date: done.event_date, message: eventEmailText(done) });
   } else if(act === 'retry'){
-    runEmailFailed.slice().forEach(function(k){ if(k === 'event') sendEventEmail(); else sendPhaseEmail(k); });
+    if(finishedEmailFailed){ var fr = finishedEmailFailed; postEmail(fr, 'event', { _subject: fr.user_name + ' marked the event complete at ' + fr.school, name: fr.user_name, school: fr.school, event_date: fr.event_date, message: eventEmailText(fr) }); }
+    runEmailFailed.slice().forEach(function(k){ sendPhaseEmail(k); });
   } else if(act === 'new'){
     if(!confirm('Start a new checklist? This one stays saved.')) return;
     if(run && !run.finished_at){ pushRun(); }

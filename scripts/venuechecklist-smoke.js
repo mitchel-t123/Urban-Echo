@@ -102,15 +102,17 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   check('when every phase is done it tells them to mark the event complete', /Mark event as complete/i.test(await page.locator('.run-banner.ok').textContent()) && await page.evaluate(() => !window.__db[0].finished_at));
   const btns = await page.locator('.run-actions button').allTextContents();
   check('Mark Event as Complete sits to the left of Start a new checklist', btns.join('|') === 'Mark Event as Complete|Start a new checklist', btns);
+  const green = await page.locator('[data-run=finish]').evaluate(e => getComputedStyle(e).backgroundColor);
+  check('Mark Event as Complete is green', green === 'rgb(74, 174, 116)', green);
   await page.locator('[data-run=finish]').click();
   await page.waitForFunction(() => window.__db[0].finished_at && window.__mail.some(m => /marked the event complete/.test(m._subject)));
-  r = await page.evaluate(() => ({ mail: window.__mail[window.__mail.length - 1], banner: document.querySelector('.run-banner.ok').textContent, btn: !!document.querySelector('[data-run=finish]') }));
-  check('marking the event complete emails a summary and shows the finish message', /Sam <b>Lee<\/b> marked the event complete at Wesley College/.test(r.mail._subject) && /Packdown & Reset: completed/.test(r.mail.message) && /Event marked complete at/.test(r.banner) && !r.btn, r);
+  r = await page.evaluate(() => ({ mail: window.__mail[window.__mail.length - 1], banner: document.querySelector('.run-banner.ok').textContent, school: !!document.getElementById('runSchool'), phases: document.querySelectorAll('.phase').length, oldLocal: localStorage.getItem('ue-run-user_TEST1234567890') }));
+  check('marking the event complete emails a summary', /Sam <b>Lee<\/b> marked the event complete at Wesley College/.test(r.mail._subject) && /Packdown & Reset: completed/.test(r.mail.message), r.mail);
+  check('and a new blank form starts straight away, with a thank you', r.school && r.phases === 0 && /marked complete at/.test(r.banner) && /new checklist is ready/.test(r.banner) && !r.oldLocal, r);
 
   // a finished run is not offered again; an unfinished one is picked up after a reload
   await page.reload();
   await page.waitForSelector('#runSchool');
-  check('after finishing, a fresh checklist is offered', await page.locator('.phase').count() === 0);
   await page.selectOption('#runSchool', "St Hilda's Anglican School for Girls");
   await page.locator('[data-run=start]').click();
   await page.locator('.phase[data-phase="0"] .checklist-item').first().click();
@@ -147,6 +149,18 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   await page.locator('[data-run=finish]').click();
   await page.waitForFunction(() => window.__mail.some(m => /marked the event complete at Hale School/.test(m._subject)));
   check('marking complete early asks first, and the email says which phases were not completed', /4 phases are not completed/.test(dialogs[before]) && /Shift Start: NOT completed/.test(await page.evaluate(() => window.__mail[window.__mail.length - 1].message)), dialogs.slice(before));
+
+  // the email fails when the event is finished: the new form is still offered, with a way to resend
+  await page.selectOption('#runSchool', 'Hale School'); await page.locator('[data-run=start]').click();
+  await page.evaluate(() => { window.__mailFail = true; });
+  await page.locator('[data-run=finish]').click();
+  await page.waitForSelector('.run-banner.warn');
+  check('if the finish email fails, the new form is still there with a resend option', await page.locator('#runSchool').count() === 1 && await page.locator('[data-run=retry]').count() === 1);
+  await page.evaluate(() => { window.__mailFail = false; });
+  const mailsBefore = await page.evaluate(() => window.__mail.length);
+  await page.locator('[data-run=retry]').click();
+  await page.waitForFunction(() => !document.querySelector('.run-banner.warn'));
+  check('resending the finish email works', await page.evaluate(n => window.__mail.length === n + 1, mailsBefore));
 
   check('no uncaught page errors', errors.length === 0, errors);
   await browser.close();
