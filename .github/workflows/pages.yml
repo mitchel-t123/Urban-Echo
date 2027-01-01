@@ -37,7 +37,7 @@ jobs:
           fi
 
       - name: JS syntax check (every page)
-        run: python3 scripts/check-inline-js.py docs/*.html docs/*/index.html
+        run: python3 scripts/check-inline-js.py docs/*.html docs/*/index.html docs/*/*/index.html
 
       - name: Edge function checks (type-check and tests)
         run: bash scripts/test-edge-functions.sh
@@ -50,6 +50,7 @@ jobs:
           sleep 2
           node scripts/portal-smoke.js
           node scripts/portal-flow-smoke.js
+          node scripts/sops-smoke.js
           node scripts/admin-smoke.js
           node scripts/forms-smoke.js
           node scripts/careers-smoke.js

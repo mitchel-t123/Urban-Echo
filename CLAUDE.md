@@ -25,7 +25,7 @@ Never report a fix as complete until it is on `main`.
 All interactive JS is inline in each page's `<script>` blocks. A syntax error or uncaught top-level exception in a block will silently prevent all event listeners from attaching. After any JS change, syntax-check every page:
 
 ```bash
-python3 scripts/check-inline-js.py docs/*.html docs/*/index.html
+python3 scripts/check-inline-js.py docs/*.html docs/*/index.html docs/*/*/index.html
 ```
 
 Elements a script grabs at load time with `getElementById(...)` must sit **above** that `<script>` in the page, or the lookup returns null and the rest of the script never runs.
@@ -36,6 +36,7 @@ Elements a script grabs at load time with `getElementById(...)` must sit **above
 python3 -m http.server 9876 --directory docs &
 node scripts/portal-smoke.js        # portal buttons open their modals; SOPs top bar matches the portal
 node scripts/portal-flow-smoke.js   # Onboarding Flow view
+node scripts/sops-smoke.js          # venue checklist: school, phases, saving, emails
 node scripts/admin-smoke.js         # Team Admin page
 node scripts/forms-smoke.js         # home page enquiry and catch-up forms
 node scripts/careers-smoke.js       # careers application form

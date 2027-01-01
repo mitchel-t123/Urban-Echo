@@ -1,0 +1,125 @@
+// Venue checklist (SOPs page) smoke test. Expects docs/ to be served on http://localhost:9876.
+// Clerk, the database and the email service are all stood in for inside the page, so nothing is sent.
+const { chromium } = require('playwright');
+const BASE = process.env.BASE || 'http://localhost:9876';
+let failed = false;
+function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '   <-- ' + JSON.stringify(detail))); if (!ok) failed = true; }
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.setDefaultTimeout(8000);
+  const errors = [], dialogs = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
+  await page.route(u => new URL(u).hostname !== 'localhost', r => r.abort());
+  await page.route('https://clerk.urbanecho.com.au/**', r => r.fulfill({
+    contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' },
+    body: "window.Clerk={load:async()=>{},session:{getToken:async()=>'tok'},user:{id:'user_TEST1234567890',fullName:'Sam <b>Lee</b>',emailAddresses:[{emailAddress:'sam@example.com'}],publicMetadata:{role:'team'}}};",
+  }));
+  await page.addInitScript(() => {
+    window.__db = JSON.parse(sessionStorage.getItem('__db') || '[]'); window.__mail = []; window.__mailFail = false;
+    window.supabase = { createClient() { return { from() {
+      let filter = null;
+      const b = {
+        upsert(row) { const i = window.__db.findIndex(r => r.id === row.id); if (i >= 0) window.__db[i] = JSON.parse(JSON.stringify(row)); else window.__db.push(JSON.parse(JSON.stringify(row))); sessionStorage.setItem('__db', JSON.stringify(window.__db)); return Promise.resolve({ error: null }); },
+        select() { return b; }, eq() { return b; }, is() { return b; }, order() { return b; },
+        limit() { return Promise.resolve({ data: window.__db.filter(r => !r.finished_at).slice(-1), error: null }); },
+      };
+      return b;
+    } }; } };
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (u, init) => {
+      if (!/formspree\.io/.test(String(u))) return realFetch(u, init);
+      window.__mail.push(JSON.parse(init.body));
+      return Promise.resolve(new Response('{}', { status: window.__mailFail ? 500 : 200 }));
+    };
+  });
+  await page.goto(BASE + '/portal/sops/index.html');
+  await page.waitForSelector('#runSchool');
+
+  let r = await page.evaluate(() => ({
+    schools: [...document.querySelectorAll('#runSchool option')].map(o => o.textContent),
+    name: document.querySelector('.run-field:nth-child(2) .run-value').textContent,
+    html: document.getElementById('runApp').innerHTML.includes('<b>Lee</b>'),
+  }));
+  check('dropdown lists the schools, starting with a prompt, in name order', r.schools[0].startsWith('Choose') && r.schools.includes("St Hilda's Anglican School for Girls") && r.schools.includes('Northshore Christian Grammar School') && r.schools.length === 15, r.schools);
+  check('name fills in from the login and is shown as plain text', r.name === 'Sam <b>Lee</b>' && !r.html, r);
+
+  await page.locator('[data-run=start]').click();
+  check('starting without a school asks for one', /choose your school/i.test(await page.locator('#runStartNote').textContent()) && !(await page.locator('.phase').count()));
+  await page.selectOption('#runSchool', 'Wesley College');
+  await page.locator('[data-run=start]').click();
+  const today = await page.evaluate(() => localDate(new Date()));
+  await page.waitForFunction(() => window.__db.length === 1);
+  r = await page.evaluate(() => ({ phases: [...document.querySelectorAll('.phase-title')].map(e => e.textContent), states: [...document.querySelectorAll('.phase-state')].map(e => e.textContent), meta: document.getElementById('run-meta').textContent, row: window.__db[0] }));
+  check('four phases show; the first is open and the rest are locked', r.phases.join() === 'Shift Start,Pre Show,During Show,Packdown & Reset' && r.states[1] === 'Locked' && r.states[3] === 'Locked' && await page.locator('.phase.is-open').count() === 1, r);
+  check('the run is saved with school, name, date and start time', r.row && r.row.school === 'Wesley College' && r.row.user_name === 'Sam <b>Lee</b>' && r.row.event_date === today && !!r.row.started_at, r.row);
+
+  // phase 1: tick one item, complete with confirmation, email goes out
+  await page.locator('.phase[data-phase="0"] .checklist-item').first().click();
+  await page.locator('[data-run=complete][data-i="0"]').click();
+  await page.waitForFunction(() => window.__mail.length === 1);
+  r = await page.evaluate(() => ({ mail: window.__mail[0], open: [...document.querySelectorAll('.phase')].map(p => p.classList.contains('is-open')), done: document.querySelector('.phase[data-phase="0"]').classList.contains('is-complete'), dialogs: 0 }));
+  check('completing a phase asks about unticked items', dialogs.some(d => /not ticked/.test(d)), dialogs);
+  check('the email names the person, school, phase and what was missed', /Sam <b>Lee<\/b> completed "Shift Start" at Wesley College/.test(r.mail._subject) && /Items ticked: 1 of 25/.test(r.mail.message) && /NOT ticked/.test(r.mail.message) && /Phases still to do: Pre Show/.test(r.mail.message), r.mail);
+  check('the phase is marked complete and the next one opens', r.done && r.open.join() === 'false,true,false,false', r.open);
+
+  // go back and edit a finished phase
+  await page.locator('[data-run=toggle][data-i="0"]').click();
+  await page.locator('.phase[data-phase="0"] .checklist-item').nth(1).click();
+  await page.waitForFunction(() => ((window.__db[0].state.ticks[0] || []).filter(Boolean).length === 2));
+  r = await page.evaluate(() => ({ t: window.__db[0].state.ticks[0].filter(Boolean).length, done: document.querySelector('.phase[data-phase="0"]').classList.contains('is-complete') }));
+  check('a finished phase can be reopened and edited', r.t === 2 && r.done, r);
+
+  // skip ahead from phase 2 (phase 3 locked)
+  check('phase 3 is still locked', await page.locator('.phase[data-phase="2"].is-locked').count() === 1);
+  await page.locator('[data-phase="2"] .phase-head').click();
+  await page.locator('[data-run=skip][data-i="2"]').click();
+  r = await page.evaluate(() => ({ locked: document.querySelector('.phase[data-phase="2"]').classList.contains('is-locked'), open: document.querySelector('.phase[data-phase="2"]').classList.contains('is-open') }));
+  check('skipping ahead opens a later phase without finishing the one before', !r.locked && r.open, r);
+  await page.locator('[data-run=complete][data-i="2"]').click();
+  await page.waitForFunction(() => window.__mail.length === 2);
+  check('the email for a skipped-ahead phase lists what was left out', /Earlier phases not completed yet: Pre Show/.test(await page.evaluate(() => window.__mail[1].message)));
+
+  // email failure is shown and can be retried
+  await page.evaluate(() => { window.__mailFail = true; });
+  await page.locator('[data-phase="1"] .phase-head').click();
+  await page.locator('[data-run=complete][data-i="1"]').click();
+  await page.waitForSelector('.run-banner.warn');
+  await page.evaluate(() => { window.__mailFail = false; });
+  await page.locator('[data-run=retry]').click();
+  await page.waitForFunction(() => !document.querySelector('.run-banner.warn'));
+  check('a failed email shows a warning and can be resent', true);
+
+  // finish the last phase
+  await page.locator('[data-phase="3"] .phase-head').click();
+  await page.locator('[data-run=complete][data-i="3"]').click();
+  await page.waitForSelector('.run-banner.ok');
+  await page.waitForFunction(() => window.__db[0].finished_at);
+  r = await page.evaluate(() => ({ fin: window.__db[0].finished_at, mails: window.__mail.length }));
+  check('finishing every phase shows a thank you and marks the run finished', !!r.fin && r.mails >= 4, r);
+
+  // a finished run is not offered again; an unfinished one is picked up after a reload
+  await page.reload();
+  await page.waitForSelector('#runSchool');
+  check('after finishing, a fresh checklist is offered', await page.locator('.phase').count() === 0);
+  await page.selectOption('#runSchool', "St Hilda's Anglican School for Girls");
+  await page.locator('[data-run=start]').click();
+  await page.locator('.phase[data-phase="0"] .checklist-item').first().click();
+  await page.waitForFunction(() => window.__db.length === 2 && (window.__db[1].state.ticks[0] || []).some(Boolean));
+  await page.reload();
+  await page.waitForSelector('.phase');
+  r = await page.evaluate(() => ({ school: document.querySelector('.run-field .run-value').textContent, ticked: document.querySelectorAll('.phase[data-phase="0"] .checklist-item.checked').length }));
+  check('an unfinished checklist is still there after a reload, with its ticks', r.school === "St Hilda's Anglican School for Girls" && r.ticked === 1, r);
+  // on a different phone: nothing saved on the device, so it comes back from the database
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForSelector('.phase');
+  r = await page.evaluate(() => ({ school: document.querySelector('.run-field .run-value').textContent, ticked: document.querySelectorAll('.phase[data-phase="0"] .checklist-item.checked').length }));
+  check('it also comes back from the database when the device has nothing saved', r.school === "St Hilda's Anglican School for Girls" && r.ticked === 1, r);
+
+  check('no uncaught page errors', errors.length === 0, errors);
+  await browser.close();
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

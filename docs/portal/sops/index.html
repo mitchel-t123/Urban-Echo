@@ -213,6 +213,43 @@ body.auth-pending{ visibility:hidden; }
 .btn-ghost{ background:transparent; color:var(--ink); }
 .btn-ghost:hover{ background:var(--ink); color:var(--paper); opacity:1; }
 .btn-sm{ padding:6px 14px; font-size:11px; }
+/* ── VENUE CHECKLIST RUN ── */
+.run-app{ padding:20px 24px 24px; }
+.run-note{ font-size:14px; color:rgba(22,21,39,0.6); line-height:1.5; }
+.run-fields{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:18px; }
+.run-field label{ display:block; font-family:var(--mono); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:rgba(22,21,39,0.5); margin-bottom:6px; }
+.run-field .run-value, .run-field select{
+  width:100%; font-family:var(--body); font-size:15px; font-weight:600; color:var(--ink);
+  background:var(--cream); border:2px solid var(--line); border-radius:12px; padding:11px 14px;
+}
+.run-field select{ background:#fff; border-color:var(--ink); cursor:pointer; }
+.run-actions{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.run-banner{ margin:0 0 16px; padding:12px 16px; border-radius:12px; font-size:13.5px; font-weight:600; line-height:1.5; }
+.run-banner.ok{ background:rgba(74,174,116,0.12); border:1.5px solid rgba(74,174,116,0.4); }
+.run-banner.warn{ background:#fff1ea; border:1.5px solid var(--orange); color:#8a2a0d; }
+.run-banner button{ margin-left:8px; }
+.phase{ border:2px solid var(--line); border-radius:16px; margin-top:12px; background:var(--paper); overflow:hidden; }
+.phase.is-open{ border-color:var(--ink); }
+.phase.is-complete{ border-color:rgba(74,174,116,0.5); }
+.phase-head{
+  width:100%; display:flex; align-items:center; gap:12px; text-align:left; background:none; border:0;
+  font:inherit; color:inherit; cursor:pointer; padding:14px 16px;
+}
+.phase-num{
+  width:32px; height:32px; border-radius:50%; flex-shrink:0; border:2.5px solid var(--ink);
+  display:flex; align-items:center; justify-content:center; font-family:var(--display); font-size:13px; background:var(--paper);
+}
+.phase.is-complete .phase-num{ background:var(--forest); border-color:var(--forest-deep); color:#fff; font-size:16px; }
+.phase.is-locked .phase-num{ border-color:rgba(22,21,39,0.3); color:rgba(22,21,39,0.4); }
+.phase-title{ font-family:var(--display); font-size:15px; text-transform:uppercase; flex:1; }
+.phase-state{ font-family:var(--mono); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:rgba(22,21,39,0.5); white-space:nowrap; }
+.phase.is-complete .phase-state{ color:var(--forest-deep); }
+.phase-body{ display:none; padding:0 16px 16px; }
+.phase.is-open .phase-body{ display:block; }
+.phase-foot{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px; padding-top:14px; border-top:1.5px solid var(--line); }
+.phase-foot .phase-when{ font-size:13px; color:rgba(22,21,39,0.6); }
+.run-progress{ margin:0 0 6px; }
+@media(max-width:600px){ .run-app{ padding:16px; } }
 </style>
 </head>
 <body class="auth-pending">
@@ -232,123 +269,24 @@ body.auth-pending{ visibility:hidden; }
 <div class="portal-header">
   <div class="wrap">
     <span class="portal-eyebrow">Standard Operating Procedures</span>
-    <h1>General Venue Checklist</h1>
-    <p>Venue checklists and procedures for Urban Echo crew. Cross off items as you go. Progress saves automatically.</p>
+    <h1>Venue Checklist</h1>
+    <p>Choose your school, then work through each phase. Your name, the date and the time are filled in for you, and Mitchel is emailed as you complete each phase.</p>
   </div>
 </div>
 
 <div class="wrap">
   <div class="sop-list">
 
-    <!-- ── GENERAL VENUE CHECKLIST ── -->
+    <!-- ── VENUE CHECKLIST (built by script below) ── -->
     <div class="sop-card open" id="sop-venue">
       <div class="sop-card-header" onclick="toggleCard('sop-venue')">
         <div>
-          <div class="sop-card-title">General Venue Checklist</div>
-          <div class="sop-card-meta">Updated 6 Dec 2025 &nbsp;·&nbsp; Cross off items as you do them</div>
+          <div class="sop-card-title">Venue Checklist</div>
+          <div class="sop-card-meta" id="run-meta">Pick your school, then work through each phase</div>
         </div>
         <span class="sop-card-toggle">▾</span>
       </div>
-
-      <div class="sop-progress">
-        <div class="progress-track"><div class="progress-fill" id="venue-fill" style="width:0%"></div></div>
-        <span class="progress-label" id="venue-label">0 / 0</span>
-      </div>
-
-      <div class="checklist-body" id="venue-body">
-
-        <div class="checklist-section">
-          <div class="checklist-section-title">Shift Start</div>
-          <div class="checklist-items">
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Open carpark gates</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Open gate from carpark into school</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Unarm auditorium</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Unarm green rooms (S block, maybe R block)</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on auditorium work lights and back stage lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on lighting 3-phase</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Grab white key from lock box</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on AV system</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Log into computers. Media: college / AwakeObligation22 &nbsp;·&nbsp; Lights: lighting</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Log into sound desk (admin / college)</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on stage lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on projectors. Left projector: use remote. Right projector: use terminal script on lighting computer desktop (keep triggering until it works)</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on foldback TV with remote</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on aircon/heating</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Take photos of auditorium and upload to Drive</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Open curtains on the front sides of the auditorium to reveal high back chairs to client and place chair trollies in an obvious place</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Place bins in accessible locations: 1 @ auditorium door, 1 @ production desk, 1 @ foyer</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Open green rooms and S block toilets</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Take photos of green rooms and upload to Drive</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Open venue doors for client</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Confirm show start time with client</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Confirm show finish time with client</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Confirm no setting up in Timber until 2pm</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Setup comms</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">At 2pm, close off Timber and place no entry sign (found at production desk)</span></div>
-          </div>
-        </div>
-
-        <div class="checklist-section">
-          <div class="checklist-section-title">Pre Show</div>
-          <div class="checklist-items">
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Tidy auditorium curtains</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Tidy stage curtains</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off work lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Latch open auditorium doors for patron entry</span></div>
-          </div>
-        </div>
-
-        <div class="checklist-section">
-          <div class="checklist-section-title">During Show</div>
-          <div class="checklist-items">
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Check bins and empty full bin bags. Rubbish goes to big bins near basketball court</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Check toilet areas</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Check Timber and Jump for patrons (out of bounds area)</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Check outside perimeter</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Check green rooms</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Fill out event summary</span></div>
-          </div>
-        </div>
-
-        <div class="checklist-section">
-          <div class="checklist-section-title">Packdown &amp; Reset</div>
-          <div class="checklist-items">
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on work lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Gather chair trollies and make sure chairs get stacked away properly by the client. Stacks are 10 high. Tall back chairs behind front curtains, short backs behind rear curtain. Diagrams in each storage area.</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Make sure big litter is picked up. Cleaners will clean the small stuff</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Reset green rooms</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Take photos of green rooms and upload to Drive</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Put bins in a central location for cleaners. Cleaners will empty full bins</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off aircon/heating</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off foldback TV</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off projectors</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off stage lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Delete client media files on media computer</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off computers</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off AV system</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Gather lost property and give to client</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Pack away comms</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Put white key away in lockbox</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off back stage lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off lighting 3-phase</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Tidy curtains</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Lock and shake test all doors</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off auditorium lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Arm auditorium</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Arm green rooms</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Arm Timber</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Fill out event summary</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Close and lock gate that leads from carpark into school</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Close and lock both carpark gates next to the road</span></div>
-          </div>
-        </div>
-
-      </div><!-- /checklist-body -->
-
-      <div class="sop-footer">
-        <button class="btn btn-ghost btn-sm" onclick="resetChecklist('sop-venue')">Reset Checklist</button>
-      </div>
-
+      <div id="runApp" class="run-app"><p class="run-note">Loading…</p></div>
     </div><!-- /sop-card -->
 
     <!-- ── HOW TO DO PAYROLL (super_admin only) ── -->
@@ -418,8 +356,283 @@ body.auth-pending{ visibility:hidden; }
 </div><!-- /wrap -->
 
 <script>
+// ── Venue checklist run: school, auto-filled details, phases, emails ──
+var SUPABASE_URL = 'https://wqmtdccrclhhtiwfgcgl.supabase.co';
+var SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxbXRkY2NyY2xoaHRpd2ZnY2dsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxNDk3OTEsImV4cCI6MjA5OTcyNTc5MX0.6FQZFzUJirFogCdJvzLYU-obG0RYFhtOpYZ1odlqP5M';
+var EMAIL_ENDPOINT = 'https://formspree.io/f/mlgyjyej';
+
+// One entry per checklist. Add a school's own checklist here and point the school at it below.
+var CHECKLIST_DATA = {
+ "general": {
+  "name": "General Venue Checklist",
+  "phases": [
+   {
+    "title": "Shift Start",
+    "items": [
+     "Open carpark gates",
+     "Open gate from carpark into school",
+     "Unarm auditorium",
+     "Unarm green rooms (S block, maybe R block)",
+     "Turn on auditorium work lights and back stage lights",
+     "Turn on lighting 3-phase",
+     "Grab white key from lock box",
+     "Turn on AV system",
+     "Log into computers. Media: college / AwakeObligation22 &nbsp;·&nbsp; Lights: lighting",
+     "Log into sound desk (admin / college)",
+     "Turn on stage lights",
+     "Turn on projectors. Left projector: use remote. Right projector: use terminal script on lighting computer desktop (keep triggering until it works)",
+     "Turn on foldback TV with remote",
+     "Turn on aircon/heating",
+     "Take photos of auditorium and upload to Drive",
+     "Open curtains on the front sides of the auditorium to reveal high back chairs to client and place chair trollies in an obvious place",
+     "Place bins in accessible locations: 1 @ auditorium door, 1 @ production desk, 1 @ foyer",
+     "Open green rooms and S block toilets",
+     "Take photos of green rooms and upload to Drive",
+     "Open venue doors for client",
+     "Confirm show start time with client",
+     "Confirm show finish time with client",
+     "Confirm no setting up in Timber until 2pm",
+     "Setup comms",
+     "At 2pm, close off Timber and place no entry sign (found at production desk)"
+    ]
+   },
+   {
+    "title": "Pre Show",
+    "items": [
+     "Tidy auditorium curtains",
+     "Tidy stage curtains",
+     "Turn off work lights",
+     "Latch open auditorium doors for patron entry"
+    ]
+   },
+   {
+    "title": "During Show",
+    "items": [
+     "Check bins and empty full bin bags. Rubbish goes to big bins near basketball court",
+     "Check toilet areas",
+     "Check Timber and Jump for patrons (out of bounds area)",
+     "Check outside perimeter",
+     "Check green rooms",
+     "Fill out event summary"
+    ]
+   },
+   {
+    "title": "Packdown & Reset",
+    "items": [
+     "Turn on work lights",
+     "Gather chair trollies and make sure chairs get stacked away properly by the client. Stacks are 10 high. Tall back chairs behind front curtains, short backs behind rear curtain. Diagrams in each storage area.",
+     "Make sure big litter is picked up. Cleaners will clean the small stuff",
+     "Reset green rooms",
+     "Take photos of green rooms and upload to Drive",
+     "Put bins in a central location for cleaners. Cleaners will empty full bins",
+     "Turn off aircon/heating",
+     "Turn off foldback TV",
+     "Turn off projectors",
+     "Turn off stage lights",
+     "Delete client media files on media computer",
+     "Turn off computers",
+     "Turn off AV system",
+     "Gather lost property and give to client",
+     "Pack away comms",
+     "Put white key away in lockbox",
+     "Turn off back stage lights",
+     "Turn off lighting 3-phase",
+     "Tidy curtains",
+     "Lock and shake test all doors",
+     "Turn off auditorium lights",
+     "Arm auditorium",
+     "Arm green rooms",
+     "Arm Timber",
+     "Fill out event summary",
+     "Close and lock gate that leads from carpark into school",
+     "Close and lock both carpark gates next to the road"
+    ]
+   }
+  ]
+ }
+};
+var SCHOOLS = [
+  "Carey Baptist College", "Christ Church Grammar School", "Fremantle Christian College", "Hale School",
+  "Hampton Senior High School", "John Forrest Secondary College", "Lyn Beazley Academy", "Methodist Ladies College",
+  "Northshore Christian Grammar School", "Quinns Baptist College", "St Hilda's Anglican School for Girls",
+  "The King's College", "Wesley College", "Other venue"
+];
+var SCHOOL_CHECKLIST = {}; // school name -> key in CHECKLIST_DATA. Schools not listed use "general".
+
+var runDb = null, runMe = null, run = null, runDirty = null, runEmailFailed = [];
+function rEsc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function plain(html){ var d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
+function checklistFor(school){ return CHECKLIST_DATA[SCHOOL_CHECKLIST[school]] || CHECKLIST_DATA.general; }
+function localDate(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function fmtDate(iso){ var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-AU', { weekday:'short', day:'numeric', month:'short', year:'numeric' }); }
+function fmtTime(iso){ return new Date(iso).toLocaleTimeString('en-AU', { hour:'numeric', minute:'2-digit' }); }
+function runKey(){ return 'ue-run-' + (runMe ? runMe.id : 'anon'); }
+
+function newRun(school){
+  var now = new Date();
+  return {
+    id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('r' + Date.now() + Math.random().toString(16).slice(2)),
+    user_id: runMe.id, user_name: runMe.name, user_email: runMe.email,
+    school: school, checklist: SCHOOL_CHECKLIST[school] || 'general',
+    event_date: localDate(now), started_at: now.toISOString(), finished_at: null,
+    state: { ticks:{}, done:{}, unlocked:{}, emailed:{} }
+  };
+}
+function phases(){ return (CHECKLIST_DATA[run.checklist] || CHECKLIST_DATA.general).phases; }
+function isDone(i){ return !!run.state.done[i]; }
+// Phase 1 is always open. Later ones open once the one before is complete, or when someone skips ahead.
+function isLocked(i){ return i > 0 && !isDone(i - 1) && !run.state.unlocked[i]; }
+function tickedCount(i){ var t = run.state.ticks[i] || []; return t.filter(Boolean).length; }
+
+function saveRun(){
+  try { localStorage.setItem(runKey(), JSON.stringify(run)); } catch(e){}
+  clearTimeout(runDirty);
+  runDirty = setTimeout(pushRun, 600);
+}
+async function pushRun(){
+  if(!runDb || !run) return;
+  try {
+    var row = { id:run.id, user_id:run.user_id, user_name:run.user_name, user_email:run.user_email, school:run.school,
+      checklist:run.checklist, event_date:run.event_date, started_at:run.started_at, finished_at:run.finished_at,
+      state:run.state, updated_at:new Date().toISOString() };
+    var res = await runDb.from('checklist_runs').upsert(row);
+    if(res && res.error) console.warn('Checklist not saved to the database:', res.error.message);
+  } catch(e){ console.warn('Checklist not saved to the database:', e && e.message); }
+}
+
+function runEmailText(i){
+  var ph = phases()[i], t = run.state.ticks[i] || [];
+  var missed = ph.items.filter(function(_, n){ return !t[n]; }).map(plain);
+  var skipped = phases().map(function(p, n){ return n; }).filter(function(n){ return n < i && !isDone(n); }).map(function(n){ return phases()[n].title; });
+  var lines = [
+    'Crew member: ' + run.user_name, 'School: ' + run.school, 'Checklist: ' + (CHECKLIST_DATA[run.checklist] || CHECKLIST_DATA.general).name,
+    'Event date: ' + fmtDate(run.event_date), 'Started: ' + fmtTime(run.started_at),
+    'Phase completed: ' + ph.title + ' (phase ' + (i + 1) + ' of ' + phases().length + ') at ' + fmtTime(run.state.done[i]),
+    'Items ticked: ' + tickedCount(i) + ' of ' + ph.items.length
+  ];
+  if(missed.length) lines.push('', 'NOT ticked in this phase:', missed.map(function(m){ return '- ' + m; }).join('\n'));
+  if(skipped.length) lines.push('', 'Earlier phases not completed yet: ' + skipped.join(', '));
+  var left = phases().map(function(p, n){ return n; }).filter(function(n){ return !isDone(n); });
+  lines.push('', left.length ? 'Phases still to do: ' + left.map(function(n){ return phases()[n].title; }).join(', ') : 'All phases are now complete.');
+  return lines.join('\n');
+}
+async function sendPhaseEmail(i){
+  var body = {
+    _subject: run.user_name + ' completed "' + phases()[i].title + '" at ' + run.school,
+    name: run.user_name, school: run.school, phase: phases()[i].title, event_date: run.event_date,
+    message: runEmailText(i)
+  };
+  if(run.user_email) body.email = run.user_email;
+  try {
+    var res = await fetch(EMAIL_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body:JSON.stringify(body) });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    run.state.emailed[i] = new Date().toISOString();
+    runEmailFailed = runEmailFailed.filter(function(n){ return n !== i; });
+  } catch(e){
+    if(runEmailFailed.indexOf(i) === -1) runEmailFailed.push(i);
+  }
+  saveRun(); renderRun();
+}
+
+function renderRun(){
+  var app = document.getElementById('runApp'); if(!app) return;
+  if(!runMe){ return; }
+  if(!run){ app.innerHTML = startScreen(); return; }
+  var ps = phases(), doneN = ps.filter(function(_, n){ return isDone(n); }).length;
+  var total = ps.reduce(function(a, p){ return a + p.items.length; }, 0);
+  var ticked = ps.reduce(function(a, p, n){ return a + tickedCount(n); }, 0);
+  var h = '';
+  if(runEmailFailed.length) h += '<div class="run-banner warn" role="alert">Your progress is saved, but the email to Mitchel did not send. <button type="button" class="btn btn-sm" data-run="retry">Send it again</button></div>';
+  if(run.finished_at) h += '<div class="run-banner ok">All phases complete. Thanks, ' + rEsc(run.user_name.split(' ')[0]) + '!</div>';
+  h += '<div class="run-fields">' + field('School', run.school) + field('Crew member', run.user_name) + field('Event date', fmtDate(run.event_date)) + field('Started', fmtTime(run.started_at)) + '</div>';
+  h += '<div class="run-progress"><div class="sop-progress" style="padding:0 0 12px"><div class="progress-track"><div class="progress-fill" style="width:' + (total ? Math.round(ticked / total * 100) : 0) + '%"></div></div><span class="progress-label">' + doneN + ' of ' + ps.length + ' phases &nbsp;·&nbsp; ' + ticked + ' / ' + total + ' items</span></div></div>';
+  ps.forEach(function(ph, i){
+    var locked = isLocked(i), complete = isDone(i), open = run.state.open === i;
+    var state = complete ? 'Complete ' + fmtTime(run.state.done[i]) : (locked ? 'Locked' : tickedCount(i) + ' / ' + ph.items.length);
+    h += '<div class="phase' + (open ? ' is-open' : '') + (complete ? ' is-complete' : '') + (locked ? ' is-locked' : '') + '" data-phase="' + i + '">' +
+      '<button type="button" class="phase-head" data-run="toggle" data-i="' + i + '" aria-expanded="' + open + '"><span class="phase-num">' + (complete ? '✓' : (i + 1)) + '</span><span class="phase-title">' + rEsc(ph.title) + '</span><span class="phase-state">' + state + '</span></button>' +
+      '<div class="phase-body">';
+    if(locked){
+      h += '<p class="run-note">This opens once "' + rEsc(ps[i - 1].title) + '" is complete. Short on time? You can skip ahead and come back to the earlier phase later.</p><div class="phase-foot"><button type="button" class="btn btn-ghost btn-sm" data-run="skip" data-i="' + i + '">Skip ahead to this phase</button></div>';
+    } else {
+      h += '<div class="checklist-items">';
+      ph.items.forEach(function(item, n){
+        var on = (run.state.ticks[i] || [])[n];
+        h += '<div class="checklist-item' + (on ? ' checked' : '') + '" role="checkbox" aria-checked="' + !!on + '" tabindex="0" data-run="tick" data-i="' + i + '" data-n="' + n + '"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">' + item + '</span></div>';
+      });
+      h += '</div><div class="phase-foot"><button type="button" class="btn btn-sm" data-run="complete" data-i="' + i + '">' + (complete ? 'Save changes and email again' : 'Complete this phase') + '</button>' +
+        (complete ? '<span class="phase-when">Completed ' + fmtTime(run.state.done[i]) + '. You can change ticks any time.</span>' : '') + '</div>';
+    }
+    h += '</div></div>';
+  });
+  h += '<div class="run-actions" style="margin-top:18px"><button type="button" class="btn btn-ghost btn-sm" data-run="new">Start a new checklist</button></div>';
+  app.innerHTML = h;
+  document.getElementById('run-meta').textContent = run.school + ' · ' + fmtDate(run.event_date);
+}
+function field(label, value){ return '<div class="run-field"><label>' + label + '</label><div class="run-value">' + rEsc(value) + '</div></div>'; }
+function startScreen(){
+  var now = new Date();
+  var opts = '<option value="">Choose your school…</option>' + SCHOOLS.map(function(s){ return '<option>' + rEsc(s) + '</option>'; }).join('');
+  return '<div class="run-fields"><div class="run-field"><label for="runSchool">School</label><select id="runSchool">' + opts + '</select></div>' +
+    field('Crew member', runMe.name) + field('Event date', fmtDate(localDate(now))) + field('Time', fmtTime(now.toISOString())) + '</div>' +
+    '<div class="run-actions"><button type="button" class="btn" data-run="start">Start checklist</button><span class="run-note" id="runStartNote"></span></div>';
+}
+
+function runClick(e){
+  var el = e.target.closest('[data-run]'); if(!el) return;
+  var act = el.getAttribute('data-run'), i = parseInt(el.getAttribute('data-i'), 10);
+  if(act === 'start'){
+    var sel = document.getElementById('runSchool');
+    if(!sel.value){ document.getElementById('runStartNote').textContent = 'Please choose your school first.'; sel.focus(); return; }
+    run = newRun(sel.value); run.state.open = 0; saveRun(); renderRun();
+  } else if(act === 'toggle'){
+    run.state.open = (run.state.open === i) ? -1 : i; saveRun(); renderRun();
+  } else if(act === 'tick'){
+    var t = run.state.ticks[i] = run.state.ticks[i] || [], n = parseInt(el.getAttribute('data-n'), 10);
+    t[n] = !t[n]; saveRun(); renderRun();
+  } else if(act === 'skip'){
+    run.state.unlocked[i] = true; run.state.open = i; saveRun(); renderRun();
+  } else if(act === 'complete'){
+    var left = phases()[i].items.length - tickedCount(i);
+    if(left > 0 && !confirm(left + ' item' + (left === 1 ? ' is' : 's are') + ' not ticked. Complete this phase anyway?')) return;
+    run.state.done[i] = new Date().toISOString();
+    var ps = phases();
+    run.finished_at = ps.every(function(_, n){ return isDone(n); }) ? new Date().toISOString() : null;
+    run.state.open = (i + 1 < ps.length && !run.finished_at) ? i + 1 : -1;
+    sendPhaseEmail(i);
+  } else if(act === 'retry'){
+    runEmailFailed.slice().forEach(sendPhaseEmail);
+  } else if(act === 'new'){
+    if(!confirm('Start a new checklist? This one stays saved.')) return;
+    if(run && !run.finished_at){ pushRun(); }
+    try { localStorage.removeItem(runKey()); } catch(e){}
+    run = null; runEmailFailed = []; renderRun();
+    document.getElementById('run-meta').textContent = 'Pick your school, then work through each phase';
+  }
+}
+function runKeys(e){
+  if((e.key === 'Enter' || e.key === ' ') && e.target.matches('.checklist-item[data-run]')){ e.preventDefault(); e.target.click(); }
+}
+
+async function startRuns(user, client){
+  runDb = client || null;
+  var email = user.emailAddresses && user.emailAddresses[0] && user.emailAddresses[0].emailAddress || '';
+  runMe = { id: user.id || email, email: email,
+    name: (user.fullName || [user.firstName, user.lastName].filter(Boolean).join(' ') || email.split('@')[0] || 'Crew member') };
+  document.getElementById('runApp').addEventListener('click', runClick);
+  document.getElementById('runApp').addEventListener('keydown', runKeys);
+  try { var raw = localStorage.getItem(runKey()); if(raw){ var r = JSON.parse(raw); if(r && r.state && !r.finished_at) run = r; } } catch(e){}
+  if(!run && runDb){
+    try {
+      var res = await runDb.from('checklist_runs').select('*').eq('user_id', runMe.id).is('finished_at', null).order('updated_at', { ascending:false }).limit(1);
+      if(res && res.data && res.data[0]) run = res.data[0];
+    } catch(e){}
+  }
+  renderRun();
+}
+</script>
+<script>
 var CHECKLISTS = {
-  venue:   { body:'venue-body',   fill:'venue-fill',   label:'venue-label',   key:'ue-sop-venue' },
   payroll: { body:'payroll-body', fill:'payroll-fill', label:'payroll-label', key:'ue-sop-payroll' }
 };
 
@@ -478,8 +691,6 @@ function loadState(listId){
   }catch(e){}
 }
 
-loadState('venue');
-updateProgress('venue');
 loadState('payroll');
 updateProgress('payroll');
 
@@ -520,8 +731,13 @@ var PUBLISHABLE_KEY = 'pk_live_Y2xlcmsudXJiYW5lY2hvLmNvbS5hdSQ';
     if(role === 'super_admin'){
       document.getElementById('sop-payroll').style.display = '';
     }
+    var sbToken = null;
+    try { sbToken = await window.Clerk.session.getToken({ template: 'supabase' }); } catch(e){}
+    var sbClient = null;
+    try { if(window.supabase) sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, sbToken ? { global: { headers: { Authorization: 'Bearer ' + sbToken } } } : {}); } catch(e){}
     loader.classList.remove('show');
     document.body.classList.remove('auth-pending');
+    startRuns(user, sbClient);
   } catch(e){
     window.location.replace('/login');
   }
