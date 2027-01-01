@@ -227,7 +227,10 @@ body.auth-pending{ visibility:hidden; }
   width:100%; font-family:var(--body); font-size:15px; font-weight:600; color:var(--ink);
   background:var(--cream); border:2px solid var(--line); border-radius:12px; padding:11px 14px;
 }
-.run-field select{ background:#fff; border-color:var(--ink); cursor:pointer; }
+.run-field select{
+  background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%23161527' stroke-width='2' fill='none' stroke-linecap='round'/></svg>") no-repeat right 18px center;
+  border-color:var(--ink); cursor:pointer; -webkit-appearance:none; appearance:none; padding-right:44px;
+}
 .run-actions{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
 .run-banner{ margin:0 0 16px; padding:12px 16px; border-radius:12px; font-size:13.5px; font-weight:600; line-height:1.5; }
 .run-banner.ok{ background:rgba(74,174,116,0.12); border:1.5px solid rgba(74,174,116,0.4); }
@@ -563,7 +566,7 @@ function renderRun(){
 function field(label, value){ return '<div class="run-field"><label>' + label + '</label><div class="run-value">' + rEsc(value) + '</div></div>'; }
 function startScreen(){
   var now = new Date();
-  var opts = '<option value="">Choose your school…</option>' + SCHOOLS.map(function(s){ return '<option>' + rEsc(s) + '</option>'; }).join('');
+  var opts = '<option value="">Choose your School</option>' + SCHOOLS.map(function(s){ return '<option>' + rEsc(s) + '</option>'; }).join('');
   return '<div class="run-fields"><div class="run-field"><label for="runSchool">School</label><select id="runSchool">' + opts + '</select></div>' +
     field('Crew member', runMe.name) + field('Event date', fmtDate(localDate(now))) + field('Time', fmtTime(now.toISOString())) + '</div>' +
     '<div class="run-actions"><button type="button" class="btn" data-run="start">Start checklist</button><span class="run-note" id="runStartNote"></span></div>';
