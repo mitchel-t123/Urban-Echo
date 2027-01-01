@@ -70,6 +70,27 @@ const NEEDS_INLINE_ONCLICK = ['openRiskBtn', 'openIncidentBtn', 'openContactsBtn
     }
   }
 
+  // The SOPs page must show the same logo image in its top bar as the portal, not a text wordmark.
+  const logoOf = () => page.evaluate(() => {
+    const el = document.querySelector('nav .nav-logo');
+    if (!el || el.tagName !== 'IMG') return { tag: el ? el.tagName : null };
+    const a = el.closest('a');
+    return { file: (el.getAttribute('src') || '').split('/').pop(), alt: el.alt, height: Math.round(el.getBoundingClientRect().height), loaded: el.complete && el.naturalWidth > 0, text: (a.textContent || '').trim() };
+  });
+  const portalLogo = await logoOf();
+  // The SOPs page sends anyone it cannot sign in to /login, so stand in for a signed-in crew member.
+  await page.route('https://clerk.urbanecho.com.au/**', r => r.fulfill({
+    contentType: 'application/javascript',
+    headers: { 'access-control-allow-origin': '*' },
+    body: "window.Clerk={load:async()=>{},user:{emailAddresses:[{emailAddress:'crew@example.com'}],publicMetadata:{role:'team'}}};",
+  }));
+  await page.goto('http://localhost:9876/portal/sops/index.html');
+  await page.waitForFunction(() => !document.body.classList.contains('auth-pending'));
+  await page.waitForTimeout(300);
+  const sopsLogo = await logoOf();
+  report(portalLogo.file === 'logo.png' && portalLogo.loaded && JSON.stringify(sopsLogo) === JSON.stringify(portalLogo),
+    'SOPs page top bar shows the same logo image as the portal' + (JSON.stringify(sopsLogo) === JSON.stringify(portalLogo) ? '' : ' (portal ' + JSON.stringify(portalLogo) + ', SOPs ' + JSON.stringify(sopsLogo) + ')'));
+
   await browser.close();
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

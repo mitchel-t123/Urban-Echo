@@ -34,7 +34,7 @@ Elements a script grabs at load time with `getElementById(...)` must sit **above
 
 ```bash
 python3 -m http.server 9876 --directory docs &
-node scripts/portal-smoke.js        # portal buttons open their modals
+node scripts/portal-smoke.js        # portal buttons open their modals; SOPs top bar matches the portal
 node scripts/portal-flow-smoke.js   # Onboarding Flow view
 node scripts/admin-smoke.js         # Team Admin page
 node scripts/forms-smoke.js         # home page enquiry and catch-up forms
