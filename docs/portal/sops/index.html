@@ -232,127 +232,18 @@ body.auth-pending{ visibility:hidden; }
 <div class="portal-header">
   <div class="wrap">
     <span class="portal-eyebrow">Standard Operating Procedures</span>
-    <h1>General Venue Checklist</h1>
-    <p>Venue checklists and procedures for Urban Echo crew. Cross off items as you go. Progress saves automatically.</p>
+    <h1>SOPs</h1>
+    <p>Standard operating procedures for Urban Echo. Cross off items as you go. Progress saves automatically. The venue checklist has its own page in the portal.</p>
   </div>
 </div>
 
 <div class="wrap">
   <div class="sop-list">
 
-    <!-- ── GENERAL VENUE CHECKLIST ── -->
-    <div class="sop-card open" id="sop-venue">
-      <div class="sop-card-header" onclick="toggleCard('sop-venue')">
-        <div>
-          <div class="sop-card-title">General Venue Checklist</div>
-          <div class="sop-card-meta">Updated 6 Dec 2025 &nbsp;·&nbsp; Cross off items as you do them</div>
-        </div>
-        <span class="sop-card-toggle">▾</span>
-      </div>
-
-      <div class="sop-progress">
-        <div class="progress-track"><div class="progress-fill" id="venue-fill" style="width:0%"></div></div>
-        <span class="progress-label" id="venue-label">0 / 0</span>
-      </div>
-
-      <div class="checklist-body" id="venue-body">
-
-        <div class="checklist-section">
-          <div class="checklist-section-title">Shift Start</div>
-          <div class="checklist-items">
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Open carpark gates</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Open gate from carpark into school</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Unarm auditorium</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Unarm green rooms (S block, maybe R block)</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on auditorium work lights and back stage lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on lighting 3-phase</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Grab white key from lock box</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on AV system</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Log into the media and lights computers (ask Mitchel if you do not have the logins)</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Log into sound desk (admin / college)</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on stage lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on projectors. Left projector: use remote. Right projector: use terminal script on lighting computer desktop (keep triggering until it works)</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on foldback TV with remote</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on aircon/heating</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Take photos of auditorium and upload to Drive</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Open curtains on the front sides of the auditorium to reveal high back chairs to client and place chair trollies in an obvious place</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Place bins in accessible locations: 1 @ auditorium door, 1 @ production desk, 1 @ foyer</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Open green rooms and S block toilets</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Take photos of green rooms and upload to Drive</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Open venue doors for client</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Confirm show start time with client</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Confirm show finish time with client</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Confirm no setting up in Timber until 2pm</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Setup comms</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">At 2pm, close off Timber and place no entry sign (found at production desk)</span></div>
-          </div>
-        </div>
-
-        <div class="checklist-section">
-          <div class="checklist-section-title">Pre Show</div>
-          <div class="checklist-items">
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Tidy auditorium curtains</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Tidy stage curtains</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off work lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Latch open auditorium doors for patron entry</span></div>
-          </div>
-        </div>
-
-        <div class="checklist-section">
-          <div class="checklist-section-title">During Show</div>
-          <div class="checklist-items">
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Check bins and empty full bin bags. Rubbish goes to big bins near basketball court</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Check toilet areas</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Check Timber and Jump for patrons (out of bounds area)</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Check outside perimeter</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Check green rooms</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Fill out event summary</span></div>
-          </div>
-        </div>
-
-        <div class="checklist-section">
-          <div class="checklist-section-title">Packdown &amp; Reset</div>
-          <div class="checklist-items">
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn on work lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Gather chair trollies and make sure chairs get stacked away properly by the client. Stacks are 10 high. Tall back chairs behind front curtains, short backs behind rear curtain. Diagrams in each storage area.</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Make sure big litter is picked up. Cleaners will clean the small stuff</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Reset green rooms</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Take photos of green rooms and upload to Drive</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Put bins in a central location for cleaners. Cleaners will empty full bins</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off aircon/heating</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off foldback TV</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off projectors</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off stage lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Delete client media files on media computer</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off computers</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off AV system</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Gather lost property and give to client</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Pack away comms</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Put white key away in lockbox</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off back stage lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off lighting 3-phase</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Tidy curtains</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Lock and shake test all doors</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Turn off auditorium lights</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Arm auditorium</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Arm green rooms</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Arm Timber</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Fill out event summary</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Close and lock gate that leads from carpark into school</span></div>
-            <div class="checklist-item" onclick="toggle(this)"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">Close and lock both carpark gates next to the road</span></div>
-          </div>
-        </div>
-
-      </div><!-- /checklist-body -->
-
-      <div class="sop-footer">
-        <button class="btn btn-ghost btn-sm" onclick="resetChecklist('sop-venue')">Reset Checklist</button>
-      </div>
-
-    </div><!-- /sop-card -->
+    <p class="sop-none" id="sop-none" style="display:none;font-size:15px;line-height:1.6;">There are no SOPs for your access level yet. The venue checklist is in the portal under Venue Checklist.</p>
 
     <!-- ── HOW TO DO PAYROLL (super_admin only) ── -->
-    <div class="sop-card" id="sop-payroll" style="display:none;">
+    <div class="sop-card open" id="sop-payroll" style="display:none;">
       <div class="sop-card-header" onclick="toggleCard('sop-payroll')">
         <div>
           <div class="sop-card-title">How To Do Payroll</div>
@@ -419,12 +310,11 @@ body.auth-pending{ visibility:hidden; }
 
 <script>
 var CHECKLISTS = {
-  venue:   { body:'venue-body',   fill:'venue-fill',   label:'venue-label',   key:'ue-sop-venue' },
   payroll: { body:'payroll-body', fill:'payroll-fill', label:'payroll-label', key:'ue-sop-payroll' }
 };
 
 function toggle(el, listId){
-  listId = listId || 'venue';
+  listId = listId || 'payroll';
   el.classList.toggle('checked');
   updateProgress(listId);
   saveState(listId);
@@ -435,7 +325,7 @@ function toggleCard(id){
 }
 
 function updateProgress(listId){
-  listId = listId || 'venue';
+  listId = listId || 'payroll';
   var cfg = CHECKLISTS[listId];
   if(!cfg || !cfg.fill) return;
   var items = document.querySelectorAll('#'+cfg.body+' .checklist-item');
@@ -478,8 +368,6 @@ function loadState(listId){
   }catch(e){}
 }
 
-loadState('venue');
-updateProgress('venue');
 loadState('payroll');
 updateProgress('payroll');
 
@@ -519,6 +407,8 @@ var PUBLISHABLE_KEY = 'pk_live_Y2xlcmsudXJiYW5lY2hvLmNvbS5hdSQ';
     if(userEmail === 'mitchel@urbanecho.com.au') role = 'super_admin';
     if(role === 'super_admin'){
       document.getElementById('sop-payroll').style.display = '';
+    } else {
+      document.getElementById('sop-none').style.display = '';
     }
     loader.classList.remove('show');
     document.body.classList.remove('auth-pending');

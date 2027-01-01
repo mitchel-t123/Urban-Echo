@@ -92,6 +92,22 @@ const NEEDS_INLINE_ONCLICK = ['openRiskBtn', 'openIncidentBtn', 'openContactsBtn
       '/portal/' + sub + ' top bar shows the same logo image as the portal' + (JSON.stringify(subLogo) === JSON.stringify(portalLogo) ? '' : ' (portal ' + JSON.stringify(portalLogo) + ', page ' + JSON.stringify(subLogo) + ')'));
   }
 
+  // SOPs page: crew see no payroll list; the owner sees only the payroll SOP, open; the general venue checklist lives on its own page
+  const sopsView = () => page.evaluate(() => ({ cards: [...document.querySelectorAll('.sop-card')].filter(c => c.offsetParent).map(c => c.querySelector('.sop-card-title').textContent + (c.classList.contains('open') ? ' (open)' : '')), none: !!document.getElementById('sop-none').offsetParent, venue: !!document.getElementById('sop-venue') }));
+  await page.goto('http://localhost:9876/portal/sops/index.html');
+  await page.waitForFunction(() => !document.body.classList.contains('auth-pending'));
+  await page.waitForTimeout(300);
+  let sv = await sopsView();
+  report(sv.cards.length === 0 && sv.none && !sv.venue, 'SOPs page for crew: no payroll list, a friendly note, and no general venue checklist' + (sv.cards.length === 0 && sv.none && !sv.venue ? '' : ' ' + JSON.stringify(sv)));
+  await page.unroute('https://clerk.urbanecho.com.au/**');
+  await page.route('https://clerk.urbanecho.com.au/**', r => r.fulfill({ contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' },
+    body: "window.Clerk={load:async()=>{},user:{emailAddresses:[{emailAddress:'mitchel@urbanecho.com.au'}],publicMetadata:{}}};" }));
+  await page.goto('http://localhost:9876/portal/sops/index.html');
+  await page.waitForFunction(() => !document.body.classList.contains('auth-pending'));
+  await page.waitForTimeout(300);
+  sv = await sopsView();
+  report(sv.cards.join() === 'How To Do Payroll (open)' && !sv.none, 'SOPs page for the owner: just the payroll SOP, open' + (sv.cards.join() === 'How To Do Payroll (open)' ? '' : ' ' + JSON.stringify(sv)));
+
   await browser.close();
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
