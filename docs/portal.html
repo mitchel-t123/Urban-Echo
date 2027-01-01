@@ -856,7 +856,7 @@ body.view-onboarding .hdr-flow{ display:block; }
 .ob-switch:hover{ transform:translateY(-2px); box-shadow:5px 6px 0 rgba(255,252,245,0.25); }
 .ob-switch-back{ background:transparent; color:var(--paper); }
 .hdr-buttons{ display:flex; gap:14px; flex-wrap:wrap; }
-body:not(.view-onboarding) #venueChecklistBtn{ display:inline-flex; }
+body:not(.view-onboarding) #venueChecklistBtn, body:not(.view-onboarding) #sopsBtn{ display:inline-flex; }
 body.portal-super-admin:not(.view-onboarding) #obFlowBtn{ display:inline-flex; }
 body.portal-super-admin.view-onboarding #obBackBtn{ display:inline-flex; }
 
@@ -1183,6 +1183,7 @@ table.ob-grid{ border-collapse:collapse; min-width:860px; width:100%; }
     </div>
     <div class="hdr-buttons">
       <a href="/portal/venuechecklist" id="venueChecklistBtn" class="ob-switch">Venue Checklist &rarr;</a>
+      <a href="/portal/sops" id="sopsBtn" class="ob-switch">SOPs &rarr;</a>
       <a href="#onboarding" id="obFlowBtn" class="ob-switch">Onboarding Flow &rarr;</a>
       <a href="#" id="obBackBtn" class="ob-switch ob-switch-back">&larr; Back to Portal</a>
     </div>

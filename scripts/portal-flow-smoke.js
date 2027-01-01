@@ -91,6 +91,9 @@ function check(name, ok, detail) {
   }));
   check('click opens the Onboarding Flow view and hides the main portal', r.hash === '#onboarding' && r.cls && r.title === 'Onboarding Flow' && !r.mainVisible, r);
 
+  r = await page.evaluate(() => ({ sops: document.getElementById('sopsBtn').getAttribute('href'), shownInFlow: getComputedStyle(document.getElementById('sopsBtn')).display !== 'none' }));
+  check('the SOPs button goes to /portal/sops and is hidden inside the flow view', r.sops === '/portal/sops' && !r.shownInFlow, r);
+
   // every ClickUp button in the flow goes straight to the Applications list, in a new tab
   r = await page.evaluate(() => [...document.querySelectorAll('#onboardingView a[data-ql="task_mgmt"]')].map(a => ({ href: a.href, text: a.textContent.trim(), target: a.target, rel: a.rel })));
   check('every "Open ClickUp" button in the flow opens the Applications list in a new tab',
