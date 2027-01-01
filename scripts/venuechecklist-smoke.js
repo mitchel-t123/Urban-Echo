@@ -48,6 +48,8 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
 
   r = await page.evaluate(() => ({ text: document.querySelector('.run-welcome').textContent, call: document.getElementById('callMitchel').getAttribute('href'), sms: document.getElementById('textMitchel').getAttribute('href'), above: document.querySelector('.run-welcome').compareDocumentPosition(document.getElementById('sop-venue')) & Node.DOCUMENT_POSITION_FOLLOWING }));
   check('a kind note above the checklist says to follow the email if it differs', /sent to you by email/.test(r.text) && /follow your email/.test(r.text) && !!r.above, r);
+  const fill = await page.evaluate(() => { const box = document.querySelector('.run-welcome'), p = box.querySelector('p'); const cs = getComputedStyle(box); return Math.round(box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - p.getBoundingClientRect().width); });
+  check('the note text fills the width of its box, with no empty strip on the right', fill <= 1, fill);
   check('Call and Text buttons reach Mitchel', r.call === 'tel:+61429660186' && r.sms === 'sms:+61429660186', r);
   await page.locator('[data-run=start]').click();
   check('starting without a school asks for one', /choose your school/i.test(await page.locator('#runStartNote').textContent()) && !(await page.locator('.phase').count()));
