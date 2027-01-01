@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Venue Checklist | Urban Echo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --cream: #FBF5E7;
+  --cream-deep: #F4ECD8;
+  --indigo: #3F3FF0;
+  --forest: #4AAE74;
+  --forest-deep: #379260;
+  --ink: #161527;
+  --paper: #FFFCF5;
+  --orange: #F4612E;
+  --sunshine: #F9C328;
+  --red: #D93636;
+  --line: rgba(22,21,39,0.12);
+  --display: 'Archivo Black', 'Arial Black', sans-serif;
+  --body: 'Inter', -apple-system, sans-serif;
+  --mono: 'Inter', -apple-system, sans-serif;
+}
+*{ margin:0; padding:0; box-sizing:border-box; }
+html{ background: var(--ink); }
+body{
+  font-family: var(--body);
+  background-color: #ffffff;
+  background-image:
+    repeating-linear-gradient(rgba(22,21,39,0.05) 1px, transparent 1px),
+    repeating-linear-gradient(90deg, rgba(22,21,39,0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+body.auth-pending{ visibility:hidden; }
+#authLoader{
+  display:none; position:fixed; inset:0; z-index:9999;
+  background:var(--ink); align-items:center; justify-content:center;
+  flex-direction:column; gap:16px;
+}
+#authLoader.show{ display:flex; }
+#authLoader p{
+  font-family:var(--mono); font-size:13px; font-weight:700;
+  text-transform:uppercase; letter-spacing:0.1em;
+  color:rgba(255,252,245,0.45);
+}
+#authLoader .loader-dot{
+  width:10px; height:10px; border-radius:50%; background:var(--indigo);
+  animation:pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse{ 0%,100%{ opacity:0.2; transform:scale(0.8); } 50%{ opacity:1; transform:scale(1.2); } }
+
+/* ── NAV ── */
+.nav{
+  position:sticky; top:0; z-index:100;
+  background:#fff; border-bottom:1px solid var(--line);
+}
+.nav-inner{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 32px; max-width:1180px; margin:0 auto;
+}
+.nav-logo{ height:28px; width:auto; }
+.nav-back{
+  background:none; border:2px solid var(--ink); border-radius:100px;
+  padding:7px 16px; font-family:var(--mono); font-size:12px;
+  font-weight:700; cursor:pointer; color:var(--ink);
+  text-decoration:none; transition:background 0.15s, color 0.15s;
+}
+.nav-back:hover{ background:var(--ink); color:var(--paper); }
+
+/* ── WRAP ── */
+.wrap{ max-width:900px; margin:0 auto; padding:0 48px; }
+@media(max-width:600px){ .wrap{ padding:0 20px; } }
+
+/* ── PAGE HEADER ── */
+.portal-header{
+  background: var(--ink); color: var(--paper);
+  padding:48px 0 40px; border-bottom:6px solid var(--ink);
+}
+.portal-eyebrow{
+  font-family:var(--mono); font-size:12px; font-weight:700;
+  text-transform:uppercase; letter-spacing:0.14em;
+  color:var(--orange); display:block; margin-bottom:12px;
+}
+.portal-header h1{
+  font-family:var(--display);
+  font-size:clamp(28px,5vw,52px);
+  text-transform:uppercase; letter-spacing:-0.01em; line-height:1.05;
+}
+.portal-header p{
+  margin-top:12px; font-size:15px;
+  color:rgba(255,252,245,0.6); max-width:520px;
+}
+
+/* ── SOP LIST ── */
+.sop-list{
+  display:flex; flex-direction:column; gap:16px;
+  padding:40px 0 72px;
+}
+
+/* ── SOP CARD ── */
+.sop-card{
+  background:var(--paper);
+  border:2.5px solid var(--ink);
+  border-radius:20px;
+  box-shadow:5px 5px 0 var(--ink);
+  overflow:hidden;
+}
+.sop-card-header{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:18px 24px; cursor:pointer;
+  border-bottom:2.5px solid var(--ink);
+  user-select:none;
+}
+.sop-card-header:hover{ background:var(--cream-deep); }
+.sop-card-title{
+  font-family:var(--display); font-size:16px;
+  text-transform:uppercase; letter-spacing:-0.01em;
+}
+.sop-card-meta{
+  font-family:var(--mono); font-size:11px; font-weight:700;
+  text-transform:uppercase; letter-spacing:0.1em;
+  color:rgba(22,21,39,0.4);
+}
+.sop-card-toggle{
+  font-size:18px; line-height:1; color:rgba(22,21,39,0.35);
+  transition:transform 0.2s; flex-shrink:0;
+}
+.sop-card.open .sop-card-toggle{ transform:rotate(180deg); }
+
+/* ── CHECKLIST ── */
+.checklist-body{ padding:0 24px 20px; }
+.checklist-section{ padding-top:28px; }
+.checklist-section-title{
+  font-family:var(--mono); font-size:11px; font-weight:700;
+  text-transform:uppercase; letter-spacing:0.14em;
+  color:var(--orange); margin-bottom:14px;
+  padding-bottom:8px; border-bottom:1.5px solid var(--line);
+}
+.checklist-items{ display:flex; flex-direction:column; gap:6px; }
+.checklist-item{
+  display:flex; align-items:flex-start; gap:12px;
+  padding:10px 12px; border-radius:12px;
+  cursor:pointer; transition:background 0.1s;
+  border:1.5px solid transparent;
+}
+.checklist-item:hover{ background:var(--cream); }
+.checklist-item.checked{
+  background:rgba(74,174,116,0.08);
+  border-color:rgba(74,174,116,0.25);
+}
+.check-box{
+  width:20px; height:20px; border-radius:6px; flex-shrink:0;
+  border:2px solid var(--line);
+  background:var(--paper); margin-top:1px;
+  display:flex; align-items:center; justify-content:center;
+  transition:background 0.15s, border-color 0.15s;
+}
+.checklist-item.checked .check-box{
+  background:var(--forest); border-color:var(--forest-deep);
+}
+.check-tick{
+  display:none; color:#fff; font-size:12px; font-weight:900; line-height:1;
+}
+.checklist-item.checked .check-tick{ display:block; }
+.check-label{
+  font-size:14px; line-height:1.5; color:var(--ink); flex:1;
+  transition:color 0.15s, text-decoration 0.15s;
+}
+.checklist-item.checked .check-label{
+  color:rgba(22,21,39,0.35);
+  text-decoration:line-through;
+  text-decoration-color:rgba(22,21,39,0.2);
+}
+
+/* ── PROGRESS BAR ── */
+.sop-progress{
+  padding:16px 24px 0; display:flex; align-items:center; gap:12px;
+}
+.progress-track{
+  flex:1; height:6px; background:var(--line); border-radius:100px; overflow:hidden;
+}
+.progress-fill{
+  height:100%; background:var(--forest); border-radius:100px;
+  transition:width 0.3s ease;
+}
+.progress-label{
+  font-family:var(--mono); font-size:11px; font-weight:700;
+  letter-spacing:0.08em; color:rgba(22,21,39,0.45); white-space:nowrap;
+}
+
+/* ── RESET BTN ── */
+.sop-footer{
+  padding:16px 24px 24px; display:flex; justify-content:flex-end; gap:10px;
+}
+.btn{
+  font-family:var(--mono); font-size:12px; font-weight:700;
+  text-transform:uppercase; letter-spacing:0.08em;
+  padding:9px 20px; border-radius:100px;
+  border:2px solid var(--ink); background:var(--ink); color:var(--paper);
+  cursor:pointer; transition:opacity 0.15s;
+}
+.btn:hover{ opacity:0.8; }
+.btn-ghost{ background:transparent; color:var(--ink); }
+.btn-ghost:hover{ background:var(--ink); color:var(--paper); opacity:1; }
+.btn-sm{ padding:6px 14px; font-size:11px; }
+/* ── VENUE CHECKLIST RUN ── */
+.run-app{ padding:20px 24px 24px; }
+.run-note{ font-size:14px; color:rgba(22,21,39,0.6); line-height:1.5; }
+.run-fields{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:18px; }
+.run-field label{ display:block; font-family:var(--mono); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:rgba(22,21,39,0.5); margin-bottom:6px; }
+.run-field .run-value, .run-field select{
+  width:100%; font-family:var(--body); font-size:15px; font-weight:600; color:var(--ink);
+  background:var(--cream); border:2px solid var(--line); border-radius:12px; padding:11px 14px;
+}
+.run-field select{ background:#fff; border-color:var(--ink); cursor:pointer; }
+.run-actions{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.run-banner{ margin:0 0 16px; padding:12px 16px; border-radius:12px; font-size:13.5px; font-weight:600; line-height:1.5; }
+.run-banner.ok{ background:rgba(74,174,116,0.12); border:1.5px solid rgba(74,174,116,0.4); }
+.run-banner.warn{ background:#fff1ea; border:1.5px solid var(--orange); color:#8a2a0d; }
+.run-banner button{ margin-left:8px; }
+.phase{ border:2px solid var(--line); border-radius:16px; margin-top:12px; background:var(--paper); overflow:hidden; }
+.phase.is-open{ border-color:var(--ink); }
+.phase.is-complete{ border-color:rgba(74,174,116,0.5); }
+.phase-head{
+  width:100%; display:flex; align-items:center; gap:12px; text-align:left; background:none; border:0;
+  font:inherit; color:inherit; cursor:pointer; padding:14px 16px;
+}
+.phase-num{
+  width:32px; height:32px; border-radius:50%; flex-shrink:0; border:2.5px solid var(--ink);
+  display:flex; align-items:center; justify-content:center; font-family:var(--display); font-size:13px; background:var(--paper);
+}
+.phase.is-complete .phase-num{ background:var(--forest); border-color:var(--forest-deep); color:#fff; font-size:16px; }
+.phase.is-locked .phase-num{ border-color:rgba(22,21,39,0.3); color:rgba(22,21,39,0.4); }
+.phase-title{ font-family:var(--display); font-size:15px; text-transform:uppercase; flex:1; }
+.phase-state{ font-family:var(--mono); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:rgba(22,21,39,0.5); white-space:nowrap; }
+.phase.is-complete .phase-state{ color:var(--forest-deep); }
+.phase-body{ display:none; padding:0 16px 16px; }
+.phase.is-open .phase-body{ display:block; }
+.phase-foot{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px; padding-top:14px; border-top:1.5px solid var(--line); }
+.phase-foot .phase-when{ font-size:13px; color:rgba(22,21,39,0.6); }
+.run-progress{ margin:0 0 6px; }
+@media(max-width:600px){ .run-app{ padding:16px; } }
+</style>
+</head>
+<body class="auth-pending">
+
+<div id="authLoader" class="show">
+  <div class="loader-dot"></div>
+  <p>Checking access…</p>
+</div>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/"><img src="/logo.png" alt="Urban Echo" class="nav-logo" width="2272" height="376"></a>
+    <a href="/portal" class="nav-back">← Portal</a>
+  </div>
+</nav>
+
+<div class="portal-header">
+  <div class="wrap">
+    <span class="portal-eyebrow">Venue Checklist</span>
+    <h1>Venue Checklist</h1>
+    <p>Choose your school, then work through each phase. Your name, the date and the time are filled in for you, and Mitchel is emailed as you complete each phase.</p>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="sop-list">
+
+    <!-- ── VENUE CHECKLIST (built by script below) ── -->
+    <div class="sop-card open" id="sop-venue">
+      <div class="sop-card-header" onclick="toggleCard('sop-venue')">
+        <div>
+          <div class="sop-card-title">Venue Checklist</div>
+          <div class="sop-card-meta" id="run-meta">Pick your school, then work through each phase</div>
+        </div>
+        <span class="sop-card-toggle">▾</span>
+      </div>
+      <div id="runApp" class="run-app"><p class="run-note">Loading…</p></div>
+    </div><!-- /sop-card -->
+
+  </div><!-- /sop-list -->
+</div><!-- /wrap -->
+
+<script>
+// ── Venue checklist run: school, auto-filled details, phases, emails ──
+var SUPABASE_URL = 'https://wqmtdccrclhhtiwfgcgl.supabase.co';
+var SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxbXRkY2NyY2xoaHRpd2ZnY2dsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxNDk3OTEsImV4cCI6MjA5OTcyNTc5MX0.6FQZFzUJirFogCdJvzLYU-obG0RYFhtOpYZ1odlqP5M';
+var EMAIL_ENDPOINT = 'https://formspree.io/f/mlgyjyej';
+
+// One entry per checklist. Add a school's own checklist here and point the school at it below.
+var CHECKLIST_DATA = {
+ "general": {
+  "name": "General Venue Checklist",
+  "phases": [
+   {
+    "title": "Shift Start",
+    "items": [
+     "Open carpark gates",
+     "Open gate from carpark into school",
+     "Unarm auditorium",
+     "Unarm green rooms (S block, maybe R block)",
+     "Turn on auditorium work lights and back stage lights",
+     "Turn on lighting 3-phase",
+     "Grab white key from lock box",
+     "Turn on AV system",
+     "Log into the media and lights computers (ask Mitchel if you do not have the logins)",
+     "Log into sound desk (admin / college)",
+     "Turn on stage lights",
+     "Turn on projectors. Left projector: use remote. Right projector: use terminal script on lighting computer desktop (keep triggering until it works)",
+     "Turn on foldback TV with remote",
+     "Turn on aircon/heating",
+     "Take photos of auditorium and upload to Drive",
+     "Open curtains on the front sides of the auditorium to reveal high back chairs to client and place chair trollies in an obvious place",
+     "Place bins in accessible locations: 1 @ auditorium door, 1 @ production desk, 1 @ foyer",
+     "Open green rooms and S block toilets",
+     "Take photos of green rooms and upload to Drive",
+     "Open venue doors for client",
+     "Confirm show start time with client",
+     "Confirm show finish time with client",
+     "Confirm no setting up in Timber until 2pm",
+     "Setup comms",
+     "At 2pm, close off Timber and place no entry sign (found at production desk)"
+    ]
+   },
+   {
+    "title": "Pre Show",
+    "items": [
+     "Tidy auditorium curtains",
+     "Tidy stage curtains",
+     "Turn off work lights",
+     "Latch open auditorium doors for patron entry"
+    ]
+   },
+   {
+    "title": "During Show",
+    "items": [
+     "Check bins and empty full bin bags. Rubbish goes to big bins near basketball court",
+     "Check toilet areas",
+     "Check Timber and Jump for patrons (out of bounds area)",
+     "Check outside perimeter",
+     "Check green rooms",
+     "Fill out event summary"
+    ]
+   },
+   {
+    "title": "Packdown & Reset",
+    "items": [
+     "Turn on work lights",
+     "Gather chair trollies and make sure chairs get stacked away properly by the client. Stacks are 10 high. Tall back chairs behind front curtains, short backs behind rear curtain. Diagrams in each storage area.",
+     "Make sure big litter is picked up. Cleaners will clean the small stuff",
+     "Reset green rooms",
+     "Take photos of green rooms and upload to Drive",
+     "Put bins in a central location for cleaners. Cleaners will empty full bins",
+     "Turn off aircon/heating",
+     "Turn off foldback TV",
+     "Turn off projectors",
+     "Turn off stage lights",
+     "Delete client media files on media computer",
+     "Turn off computers",
+     "Turn off AV system",
+     "Gather lost property and give to client",
+     "Pack away comms",
+     "Put white key away in lockbox",
+     "Turn off back stage lights",
+     "Turn off lighting 3-phase",
+     "Tidy curtains",
+     "Lock and shake test all doors",
+     "Turn off auditorium lights",
+     "Arm auditorium",
+     "Arm green rooms",
+     "Arm Timber",
+     "Fill out event summary",
+     "Close and lock gate that leads from carpark into school",
+     "Close and lock both carpark gates next to the road"
+    ]
+   }
+  ]
+ }
+};
+var SCHOOLS = [
+  "Carey Baptist College", "Christ Church Grammar School", "Fremantle Christian College", "Hale School",
+  "Hampton Senior High School", "John Forrest Secondary College", "Lyn Beazley Academy", "Methodist Ladies College",
+  "Northshore Christian Grammar School", "Quinns Baptist College", "St Hilda's Anglican School for Girls",
+  "The King's College", "Wesley College", "Other venue"
+];
+var SCHOOL_CHECKLIST = {}; // school name -> key in CHECKLIST_DATA. Schools not listed use "general".
+
+var runDb = null, runMe = null, run = null, runDirty = null, runEmailFailed = [];
+function rEsc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function plain(html){ var d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
+function checklistFor(school){ return CHECKLIST_DATA[SCHOOL_CHECKLIST[school]] || CHECKLIST_DATA.general; }
+function localDate(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function fmtDate(iso){ var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-AU', { weekday:'short', day:'numeric', month:'short', year:'numeric' }); }
+function fmtTime(iso){ return new Date(iso).toLocaleTimeString('en-AU', { hour:'numeric', minute:'2-digit' }); }
+function runKey(){ return 'ue-run-' + (runMe ? runMe.id : 'anon'); }
+
+function newRun(school){
+  var now = new Date();
+  return {
+    id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('r' + Date.now() + Math.random().toString(16).slice(2)),
+    user_id: runMe.id, user_name: runMe.name, user_email: runMe.email,
+    school: school, checklist: SCHOOL_CHECKLIST[school] || 'general',
+    event_date: localDate(now), started_at: now.toISOString(), finished_at: null,
+    state: { ticks:{}, done:{}, unlocked:{}, emailed:{} }
+  };
+}
+function phases(){ return (CHECKLIST_DATA[run.checklist] || CHECKLIST_DATA.general).phases; }
+function isDone(i){ return !!run.state.done[i]; }
+// Phase 1 is always open. Later ones open once the one before is complete, or when someone skips ahead.
+function isLocked(i){ return i > 0 && !isDone(i - 1) && !run.state.unlocked[i]; }
+function tickedCount(i){ var t = run.state.ticks[i] || []; return t.filter(Boolean).length; }
+
+function saveRun(){
+  try { localStorage.setItem(runKey(), JSON.stringify(run)); } catch(e){}
+  clearTimeout(runDirty);
+  runDirty = setTimeout(pushRun, 600);
+}
+async function pushRun(){
+  if(!runDb || !run) return;
+  try {
+    var row = { id:run.id, user_id:run.user_id, user_name:run.user_name, user_email:run.user_email, school:run.school,
+      checklist:run.checklist, event_date:run.event_date, started_at:run.started_at, finished_at:run.finished_at,
+      state:run.state, updated_at:new Date().toISOString() };
+    var res = await runDb.from('checklist_runs').upsert(row);
+    if(res && res.error) console.warn('Checklist not saved to the database:', res.error.message);
+  } catch(e){ console.warn('Checklist not saved to the database:', e && e.message); }
+}
+
+function runEmailText(i){
+  var ph = phases()[i], t = run.state.ticks[i] || [];
+  var missed = ph.items.filter(function(_, n){ return !t[n]; }).map(plain);
+  var skipped = phases().map(function(p, n){ return n; }).filter(function(n){ return n < i && !isDone(n); }).map(function(n){ return phases()[n].title; });
+  var lines = [
+    'Crew member: ' + run.user_name, 'School: ' + run.school, 'Checklist: ' + (CHECKLIST_DATA[run.checklist] || CHECKLIST_DATA.general).name,
+    'Event date: ' + fmtDate(run.event_date), 'Started: ' + fmtTime(run.started_at),
+    'Phase completed: ' + ph.title + ' (phase ' + (i + 1) + ' of ' + phases().length + ') at ' + fmtTime(run.state.done[i]),
+    'Items ticked: ' + tickedCount(i) + ' of ' + ph.items.length
+  ];
+  if(missed.length) lines.push('', 'NOT ticked in this phase:', missed.map(function(m){ return '- ' + m; }).join('\n'));
+  if(skipped.length) lines.push('', 'Earlier phases not completed yet: ' + skipped.join(', '));
+  var left = phases().map(function(p, n){ return n; }).filter(function(n){ return !isDone(n); });
+  lines.push('', left.length ? 'Phases still to do: ' + left.map(function(n){ return phases()[n].title; }).join(', ') : 'All phases are now complete.');
+  return lines.join('\n');
+}
+async function sendPhaseEmail(i){
+  var body = {
+    _subject: run.user_name + ' completed "' + phases()[i].title + '" at ' + run.school,
+    name: run.user_name, school: run.school, phase: phases()[i].title, event_date: run.event_date,
+    message: runEmailText(i)
+  };
+  if(run.user_email) body.email = run.user_email;
+  try {
+    var res = await fetch(EMAIL_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body:JSON.stringify(body) });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    run.state.emailed[i] = new Date().toISOString();
+    runEmailFailed = runEmailFailed.filter(function(n){ return n !== i; });
+  } catch(e){
+    if(runEmailFailed.indexOf(i) === -1) runEmailFailed.push(i);
+  }
+  saveRun(); renderRun();
+}
+
+function renderRun(){
+  var app = document.getElementById('runApp'); if(!app) return;
+  if(!runMe){ return; }
+  if(!run){ app.innerHTML = startScreen(); return; }
+  var ps = phases(), doneN = ps.filter(function(_, n){ return isDone(n); }).length;
+  var total = ps.reduce(function(a, p){ return a + p.items.length; }, 0);
+  var ticked = ps.reduce(function(a, p, n){ return a + tickedCount(n); }, 0);
+  var h = '';
+  if(runEmailFailed.length) h += '<div class="run-banner warn" role="alert">Your progress is saved, but the email to Mitchel did not send. <button type="button" class="btn btn-sm" data-run="retry">Send it again</button></div>';
+  if(run.finished_at) h += '<div class="run-banner ok">All phases complete. Thanks, ' + rEsc(run.user_name.split(' ')[0]) + '!</div>';
+  h += '<div class="run-fields">' + field('School', run.school) + field('Crew member', run.user_name) + field('Event date', fmtDate(run.event_date)) + field('Started', fmtTime(run.started_at)) + '</div>';
+  h += '<div class="run-progress"><div class="sop-progress" style="padding:0 0 12px"><div class="progress-track"><div class="progress-fill" style="width:' + (total ? Math.round(ticked / total * 100) : 0) + '%"></div></div><span class="progress-label">' + doneN + ' of ' + ps.length + ' phases &nbsp;·&nbsp; ' + ticked + ' / ' + total + ' items</span></div></div>';
+  ps.forEach(function(ph, i){
+    var locked = isLocked(i), complete = isDone(i), open = run.state.open === i;
+    var state = complete ? 'Complete ' + fmtTime(run.state.done[i]) : (locked ? 'Locked' : tickedCount(i) + ' / ' + ph.items.length);
+    h += '<div class="phase' + (open ? ' is-open' : '') + (complete ? ' is-complete' : '') + (locked ? ' is-locked' : '') + '" data-phase="' + i + '">' +
+      '<button type="button" class="phase-head" data-run="toggle" data-i="' + i + '" aria-expanded="' + open + '"><span class="phase-num">' + (complete ? '✓' : (i + 1)) + '</span><span class="phase-title">' + rEsc(ph.title) + '</span><span class="phase-state">' + state + '</span></button>' +
+      '<div class="phase-body">';
+    if(locked){
+      h += '<p class="run-note">This opens once "' + rEsc(ps[i - 1].title) + '" is complete. Short on time? You can skip ahead and come back to the earlier phase later.</p><div class="phase-foot"><button type="button" class="btn btn-ghost btn-sm" data-run="skip" data-i="' + i + '">Skip ahead to this phase</button></div>';
+    } else {
+      h += '<div class="checklist-items">';
+      ph.items.forEach(function(item, n){
+        var on = (run.state.ticks[i] || [])[n];
+        h += '<div class="checklist-item' + (on ? ' checked' : '') + '" role="checkbox" aria-checked="' + !!on + '" tabindex="0" data-run="tick" data-i="' + i + '" data-n="' + n + '"><div class="check-box"><span class="check-tick">✓</span></div><span class="check-label">' + item + '</span></div>';
+      });
+      h += '</div><div class="phase-foot"><button type="button" class="btn btn-sm" data-run="complete" data-i="' + i + '">' + (complete ? 'Save changes and email again' : 'Complete this phase') + '</button>' +
+        (complete ? '<span class="phase-when">Completed ' + fmtTime(run.state.done[i]) + '. You can change ticks any time.</span>' : '') + '</div>';
+    }
+    h += '</div></div>';
+  });
+  h += '<div class="run-actions" style="margin-top:18px"><button type="button" class="btn btn-ghost btn-sm" data-run="new">Start a new checklist</button></div>';
+  app.innerHTML = h;
+  document.getElementById('run-meta').textContent = run.school + ' · ' + fmtDate(run.event_date);
+}
+function field(label, value){ return '<div class="run-field"><label>' + label + '</label><div class="run-value">' + rEsc(value) + '</div></div>'; }
+function startScreen(){
+  var now = new Date();
+  var opts = '<option value="">Choose your school…</option>' + SCHOOLS.map(function(s){ return '<option>' + rEsc(s) + '</option>'; }).join('');
+  return '<div class="run-fields"><div class="run-field"><label for="runSchool">School</label><select id="runSchool">' + opts + '</select></div>' +
+    field('Crew member', runMe.name) + field('Event date', fmtDate(localDate(now))) + field('Time', fmtTime(now.toISOString())) + '</div>' +
+    '<div class="run-actions"><button type="button" class="btn" data-run="start">Start checklist</button><span class="run-note" id="runStartNote"></span></div>';
+}
+
+function runClick(e){
+  var el = e.target.closest('[data-run]'); if(!el) return;
+  var act = el.getAttribute('data-run'), i = parseInt(el.getAttribute('data-i'), 10);
+  if(act === 'start'){
+    var sel = document.getElementById('runSchool');
+    if(!sel.value){ document.getElementById('runStartNote').textContent = 'Please choose your school first.'; sel.focus(); return; }
+    run = newRun(sel.value); run.state.open = 0; saveRun(); renderRun();
+  } else if(act === 'toggle'){
+    run.state.open = (run.state.open === i) ? -1 : i; saveRun(); renderRun();
+  } else if(act === 'tick'){
+    var t = run.state.ticks[i] = run.state.ticks[i] || [], n = parseInt(el.getAttribute('data-n'), 10);
+    t[n] = !t[n]; saveRun(); renderRun();
+  } else if(act === 'skip'){
+    run.state.unlocked[i] = true; run.state.open = i; saveRun(); renderRun();
+  } else if(act === 'complete'){
+    var left = phases()[i].items.length - tickedCount(i);
+    if(left > 0 && !confirm(left + ' item' + (left === 1 ? ' is' : 's are') + ' not ticked. Complete this phase anyway?')) return;
+    run.state.done[i] = new Date().toISOString();
+    var ps = phases();
+    run.finished_at = ps.every(function(_, n){ return isDone(n); }) ? new Date().toISOString() : null;
+    run.state.open = (i + 1 < ps.length && !run.finished_at) ? i + 1 : -1;
+    sendPhaseEmail(i);
+  } else if(act === 'retry'){
+    runEmailFailed.slice().forEach(sendPhaseEmail);
+  } else if(act === 'new'){
+    if(!confirm('Start a new checklist? This one stays saved.')) return;
+    if(run && !run.finished_at){ pushRun(); }
+    try { localStorage.removeItem(runKey()); } catch(e){}
+    run = null; runEmailFailed = []; renderRun();
+    document.getElementById('run-meta').textContent = 'Pick your school, then work through each phase';
+  }
+}
+function runKeys(e){
+  if((e.key === 'Enter' || e.key === ' ') && e.target.matches('.checklist-item[data-run]')){ e.preventDefault(); e.target.click(); }
+}
+
+async function startRuns(user, client){
+  runDb = client || null;
+  var email = user.emailAddresses && user.emailAddresses[0] && user.emailAddresses[0].emailAddress || '';
+  runMe = { id: user.id || email, email: email,
+    name: (user.fullName || [user.firstName, user.lastName].filter(Boolean).join(' ') || '') };
+  // If the login only has a first name, use the full name on their crew profile
+  if(runMe.name.indexOf(' ') === -1 && runDb){
+    try {
+      var pr = await runDb.from('profiles').select('first_name,last_name').eq('id', user.id).limit(1);
+      var row = pr && pr.data && pr.data[0];
+      var full = row && [row.first_name, row.last_name].filter(Boolean).join(' ');
+      if(full) runMe.name = full;
+    } catch(e){}
+  }
+  runMe.name = (runMe.name || email.split('@')[0] || 'Crew member').replace(/\s+/g, ' ').trim().toUpperCase();
+  document.getElementById('runApp').addEventListener('click', runClick);
+  document.getElementById('runApp').addEventListener('keydown', runKeys);
+  try { var raw = localStorage.getItem(runKey()); if(raw){ var r = JSON.parse(raw); if(r && r.state && !r.finished_at) run = r; } } catch(e){}
+  if(!run && runDb){
+    try {
+      var res = await runDb.from('checklist_runs').select('*').eq('user_id', runMe.id).is('finished_at', null).order('updated_at', { ascending:false }).limit(1);
+      if(res && res.data && res.data[0]) run = res.data[0];
+    } catch(e){}
+  }
+  renderRun();
+}
+</script>
+<script>
+function toggleCard(id){
+  document.getElementById(id).classList.toggle('open');
+}
+
+// ── Auth guard ──
+var PUBLISHABLE_KEY = 'pk_live_Y2xlcmsudXJiYW5lY2hvLmNvbS5hdSQ';
+(async function(){
+  var loader = document.getElementById('authLoader');
+  try {
+    await new Promise(function(resolve, reject){
+      var s = document.createElement('script');
+      s.setAttribute('data-clerk-publishable-key', PUBLISHABLE_KEY);
+      s.crossOrigin = 'anonymous';
+      s.src = 'https://clerk.urbanecho.com.au/npm/@clerk/clerk-js@latest/dist/clerk.browser.js';
+      s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    await new Promise(function(resolve){
+      function check(){ if(window.Clerk){ resolve(); } else { setTimeout(check, 50); } }
+      check();
+    });
+    await window.Clerk.load();
+    var user = window.Clerk.user;
+    if(!user){
+      await new Promise(function(resolve){
+        var attempts = 0;
+        var t = setInterval(function(){
+          if(window.Clerk.user || attempts >= 10){ clearInterval(t); resolve(); }
+          attempts++;
+        }, 500);
+      });
+      user = window.Clerk.user;
+    }
+    if(!user){ window.location.replace('/login'); return; }
+    var sbToken = null;
+    try { sbToken = await window.Clerk.session.getToken({ template: 'supabase' }); } catch(e){}
+    var sbClient = null;
+    try { if(window.supabase) sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, sbToken ? { global: { headers: { Authorization: 'Bearer ' + sbToken } } } : {}); } catch(e){}
+    loader.classList.remove('show');
+    document.body.classList.remove('auth-pending');
+    startRuns(user, sbClient);
+  } catch(e){
+    window.location.replace('/login');
+  }
+})();
+</script>
+</body>
+</html>

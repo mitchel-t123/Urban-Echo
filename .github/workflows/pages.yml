@@ -50,7 +50,7 @@ jobs:
           sleep 2
           node scripts/portal-smoke.js
           node scripts/portal-flow-smoke.js
-          node scripts/sops-smoke.js
+          node scripts/venuechecklist-smoke.js
           node scripts/admin-smoke.js
           node scripts/forms-smoke.js
           node scripts/careers-smoke.js

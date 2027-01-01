@@ -18,13 +18,13 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
     body: "window.Clerk={load:async()=>{},session:{getToken:async()=>'tok'},user:{id:'user_TEST1234567890',fullName:'Sam <b>Lee</b>',emailAddresses:[{emailAddress:'sam@example.com'}],publicMetadata:{role:'team'}}};",
   }));
   await page.addInitScript(() => {
-    window.__db = JSON.parse(sessionStorage.getItem('__db') || '[]'); window.__mail = []; window.__mailFail = false;
-    window.supabase = { createClient() { return { from() {
+    window.__db = JSON.parse(sessionStorage.getItem('__db') || '[]'); window.__mail = []; window.__mailFail = false; window.__profile = [];
+    window.supabase = { createClient() { return { from(table) {
       let filter = null;
       const b = {
         upsert(row) { const i = window.__db.findIndex(r => r.id === row.id); if (i >= 0) window.__db[i] = JSON.parse(JSON.stringify(row)); else window.__db.push(JSON.parse(JSON.stringify(row))); sessionStorage.setItem('__db', JSON.stringify(window.__db)); return Promise.resolve({ error: null }); },
         select() { return b; }, eq() { return b; }, is() { return b; }, order() { return b; },
-        limit() { return Promise.resolve({ data: window.__db.filter(r => !r.finished_at).slice(-1), error: null }); },
+        limit() { return Promise.resolve({ data: table === 'profiles' ? window.__profile : window.__db.filter(r => !r.finished_at).slice(-1), error: null }); },
       };
       return b;
     } }; } };
@@ -35,7 +35,7 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
       return Promise.resolve(new Response('{}', { status: window.__mailFail ? 500 : 200 }));
     };
   });
-  await page.goto(BASE + '/portal/sops/index.html');
+  await page.goto(BASE + '/portal/venuechecklist/index.html');
   await page.waitForSelector('#runSchool');
 
   let r = await page.evaluate(() => ({
@@ -44,7 +44,7 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
     html: document.getElementById('runApp').innerHTML.includes('<b>Lee</b>'),
   }));
   check('dropdown lists the schools, starting with a prompt, in name order', r.schools[0].startsWith('Choose') && r.schools.includes("St Hilda's Anglican School for Girls") && r.schools.includes('Northshore Christian Grammar School') && r.schools.length === 15, r.schools);
-  check('name fills in from the login and is shown as plain text', r.name === 'Sam <b>Lee</b>' && !r.html, r);
+  check('name fills in from the login and is shown as plain text', r.name === 'SAM <B>LEE</B>' && !r.html, r);
 
   await page.locator('[data-run=start]').click();
   check('starting without a school asks for one', /choose your school/i.test(await page.locator('#runStartNote').textContent()) && !(await page.locator('.phase').count()));
@@ -54,7 +54,7 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   await page.waitForFunction(() => window.__db.length === 1);
   r = await page.evaluate(() => ({ phases: [...document.querySelectorAll('.phase-title')].map(e => e.textContent), states: [...document.querySelectorAll('.phase-state')].map(e => e.textContent), meta: document.getElementById('run-meta').textContent, row: window.__db[0] }));
   check('four phases show; the first is open and the rest are locked', r.phases.join() === 'Shift Start,Pre Show,During Show,Packdown & Reset' && r.states[1] === 'Locked' && r.states[3] === 'Locked' && await page.locator('.phase.is-open').count() === 1, r);
-  check('the run is saved with school, name, date and start time', r.row && r.row.school === 'Wesley College' && r.row.user_name === 'Sam <b>Lee</b>' && r.row.event_date === today && !!r.row.started_at, r.row);
+  check('the run is saved with school, name, date and start time', r.row && r.row.school === 'Wesley College' && r.row.user_name === 'SAM <B>LEE</B>' && r.row.event_date === today && !!r.row.started_at, r.row);
 
   // phase 1: tick one item, complete with confirmation, email goes out
   await page.locator('.phase[data-phase="0"] .checklist-item').first().click();
@@ -62,7 +62,7 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   await page.waitForFunction(() => window.__mail.length === 1);
   r = await page.evaluate(() => ({ mail: window.__mail[0], open: [...document.querySelectorAll('.phase')].map(p => p.classList.contains('is-open')), done: document.querySelector('.phase[data-phase="0"]').classList.contains('is-complete'), dialogs: 0 }));
   check('completing a phase asks about unticked items', dialogs.some(d => /not ticked/.test(d)), dialogs);
-  check('the email names the person, school, phase and what was missed', /Sam <b>Lee<\/b> completed "Shift Start" at Wesley College/.test(r.mail._subject) && /Items ticked: 1 of 25/.test(r.mail.message) && /NOT ticked/.test(r.mail.message) && /Phases still to do: Pre Show/.test(r.mail.message), r.mail);
+  check('the email names the person, school, phase and what was missed', /SAM <B>LEE<\/B> completed "Shift Start" at Wesley College/.test(r.mail._subject) && /Items ticked: 1 of 25/.test(r.mail.message) && /NOT ticked/.test(r.mail.message) && /Phases still to do: Pre Show/.test(r.mail.message), r.mail);
   check('the phase is marked complete and the next one opens', r.done && r.open.join() === 'false,true,false,false', r.open);
 
   // go back and edit a finished phase
@@ -118,6 +118,16 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   await page.waitForSelector('.phase');
   r = await page.evaluate(() => ({ school: document.querySelector('.run-field .run-value').textContent, ticked: document.querySelectorAll('.phase[data-phase="0"] .checklist-item.checked').length }));
   check('it also comes back from the database when the device has nothing saved', r.school === "St Hilda's Anglican School for Girls" && r.ticked === 1, r);
+
+  // a login that only has a first name uses the full name from the crew profile
+  await page.unroute('https://clerk.urbanecho.com.au/**');
+  await page.route('https://clerk.urbanecho.com.au/**', r => r.fulfill({ contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' },
+    body: "window.Clerk={load:async()=>{},session:{getToken:async()=>'tok'},user:{id:'user_OTHER1234567890',firstName:'Pat',emailAddresses:[{emailAddress:'pat@example.com'}],publicMetadata:{}}};" }));
+  await page.addInitScript(() => { window.__profile = [{ first_name: 'Pat', last_name: "O'Brien" }]; });
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto(BASE + '/portal/venuechecklist/index.html');
+  await page.waitForSelector('#runSchool');
+  check('a first-name-only login uses the full name from the crew profile, in capitals', (await page.locator('.run-field:nth-child(2) .run-value').textContent()) === "PAT O'BRIEN");
 
   check('no uncaught page errors', errors.length === 0, errors);
   await browser.close();
