@@ -214,6 +214,11 @@ body.auth-pending{ visibility:hidden; }
 .btn-ghost:hover{ background:var(--ink); color:var(--paper); opacity:1; }
 .btn-sm{ padding:6px 14px; font-size:11px; }
 /* ── VENUE CHECKLIST RUN ── */
+.run-welcome{ background:var(--paper); border:2.5px solid var(--ink); border-radius:20px; box-shadow:5px 5px 0 var(--ink); padding:22px 24px; }
+.run-welcome h2{ font-family:var(--display); font-size:16px; text-transform:uppercase; letter-spacing:-0.01em; margin-bottom:10px; }
+.run-welcome p{ font-size:14.5px; line-height:1.6; color:rgba(22,21,39,0.8); max-width:62ch; margin-top:8px; }
+.run-welcome-buttons{ display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+.run-welcome .btn{ text-decoration:none; display:inline-block; padding:11px 22px; }
 .run-app{ padding:20px 24px 24px; }
 .run-note{ font-size:14px; color:rgba(22,21,39,0.6); line-height:1.5; }
 .run-fields{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:18px; }
@@ -282,6 +287,17 @@ body.auth-pending{ visibility:hidden; }
 
 <div class="wrap">
   <div class="sop-list">
+
+    <aside class="run-welcome" aria-label="Before you start">
+      <h2>Before you start</h2>
+      <p>Thanks for being part of the team! The details for each show, like times, set-up and anything specific to the venue, are sent to you by email. This checklist is our general guide to help you keep track of everything.</p>
+      <p>If your email says something different to the checklist below, please follow your email. It's the most up to date for that event.</p>
+      <p>Not sure about something? Mitchel is always happy to help, so please ask.</p>
+      <div class="run-welcome-buttons">
+        <a class="btn" href="tel:+61429660186" id="callMitchel">Call Mitchel</a>
+        <a class="btn btn-ghost" href="sms:+61429660186" id="textMitchel">Text Mitchel</a>
+      </div>
+    </aside>
 
     <!-- ── VENUE CHECKLIST (built by script below) ── -->
     <div class="sop-card open" id="sop-venue">

@@ -46,6 +46,9 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   check('dropdown lists the schools, starting with a prompt, in name order', r.schools[0].startsWith('Choose') && r.schools.includes("St Hilda's Anglican School for Girls") && r.schools.includes('Northshore Christian Grammar School') && r.schools.length === 15, r.schools);
   check('name fills in from the login and is shown as plain text', r.name === 'Sam <b>Lee</b>' && !r.html, r);
 
+  r = await page.evaluate(() => ({ text: document.querySelector('.run-welcome').textContent, call: document.getElementById('callMitchel').getAttribute('href'), sms: document.getElementById('textMitchel').getAttribute('href'), above: document.querySelector('.run-welcome').compareDocumentPosition(document.getElementById('sop-venue')) & Node.DOCUMENT_POSITION_FOLLOWING }));
+  check('a kind note above the checklist says to follow the email if it differs', /sent to you by email/.test(r.text) && /follow your email/.test(r.text) && !!r.above, r);
+  check('Call and Text buttons reach Mitchel', r.call === 'tel:+61429660186' && r.sms === 'sms:+61429660186', r);
   await page.locator('[data-run=start]').click();
   check('starting without a school asks for one', /choose your school/i.test(await page.locator('#runStartNote').textContent()) && !(await page.locator('.phase').count()));
   await page.selectOption('#runSchool', 'Wesley College');
