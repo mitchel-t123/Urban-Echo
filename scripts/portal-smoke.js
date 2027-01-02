@@ -92,6 +92,18 @@ const NEEDS_INLINE_ONCLICK = ['openRiskBtn', 'openIncidentBtn', 'openContactsBtn
       '/portal/' + sub + ' top bar shows the same logo image as the portal' + (JSON.stringify(subLogo) === JSON.stringify(portalLogo) ? '' : ' (portal ' + JSON.stringify(portalLogo) + ', page ' + JSON.stringify(subLogo) + ')'));
   }
 
+  // the handbook links and every page image of the viewer must exist
+  await page.goto('http://localhost:9876/portal.html');
+  const hb = await page.evaluate(() => ({
+    pdfs: [...new Set([...document.querySelectorAll('a[href*="employee-handbook"]')].map(a => a.getAttribute('href').split('#')[0]))],
+    first: document.getElementById('handbookImg').getAttribute('src'),
+  }));
+  const urls = hb.pdfs.map(h => h.replace(/^https:\/\/www\.urbanecho\.com\.au\//, 'http://localhost:9876/')).map(h => h.startsWith('http') ? h : 'http://localhost:9876/' + h);
+  for (let n = 1; n <= 18; n++) urls.push('http://localhost:9876/handbook-pages/page-' + String(n).padStart(2, '0') + '.jpg');
+  const bad = [];
+  for (const u of urls) { const res = await page.request.get(u); if (!res.ok()) bad.push(u + ' ' + res.status()); }
+  report(bad.length === 0 && hb.pdfs.length > 0 && hb.pdfs.every(h => /handbook-2027\.pdf$/.test(h)), 'handbook links all point at the 2027 PDF, and the PDF and all 18 page images load' + (bad.length ? ' ' + JSON.stringify(bad) : ''));
+
   // SOPs page: crew see no payroll list; the owner sees only the payroll SOP, open; the general venue checklist lives on its own page
   const sopsView = () => page.evaluate(() => ({ cards: [...document.querySelectorAll('.sop-card')].filter(c => c.offsetParent).map(c => c.querySelector('.sop-card-title').textContent + (c.classList.contains('open') ? ' (open)' : '')), none: !!document.getElementById('sop-none').offsetParent, venue: !!document.getElementById('sop-venue') }));
   await page.goto('http://localhost:9876/portal/sops/index.html');
