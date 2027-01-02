@@ -181,6 +181,12 @@ function check(name, ok, detail) { console.log((ok ? 'PASS ' : 'FAIL ') + name +
   check('the old form is still saved', await page.evaluate(() => window.__db.some(x => x.school === 'Carey Baptist College')));
 
   // form feedback
+  await page.locator('#fbToggle').click();
+  check('the feedback card can be minimised to just its heading', await page.locator('#fbBody').isHidden() && (await page.locator('#fbToggleLabel').textContent()) === 'Open' && (await page.locator('#fbToggle').getAttribute('aria-expanded')) === 'false');
+  await page.reload(); await page.waitForSelector('#runApp .run-fields');
+  check('it stays minimised after a reload', await page.locator('#fbBody').isHidden());
+  await page.locator('#fbToggle').click();
+  check('and opens again', await page.locator('#fbBody').isVisible());
   check('the feedback form starts closed', await page.locator('#fbForm').isHidden());
   await page.locator('#fbOpen').click();
   check('Form feedback opens a form with the name filled in', (await page.locator('#fbName').inputValue()) === "Pat O'Brien");

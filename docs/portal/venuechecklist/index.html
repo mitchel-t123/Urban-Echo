@@ -234,7 +234,11 @@ body.auth-pending{ visibility:hidden; }
 .run-field button.run-value{ display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; text-align:left; border-color:var(--ink); }
 .run-field button.run-value:hover{ background:var(--cream-deep); }
 .run-feedback{ background:var(--paper); border:2.5px solid var(--ink); border-radius:20px; box-shadow:5px 5px 0 var(--ink); padding:22px 24px; margin-top:8px; }
-.run-feedback h2{ font-family:var(--display); font-size:16px; text-transform:uppercase; letter-spacing:-0.01em; margin-bottom:8px; }
+.run-feedback h2{ font-family:var(--display); font-size:16px; text-transform:uppercase; letter-spacing:-0.01em; margin:0; }
+.run-fb-head{ width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; background:none; border:0; font:inherit; color:inherit; text-transform:inherit; letter-spacing:inherit; text-align:left; cursor:pointer; padding:0; }
+.run-feedback #fbBody{ margin-top:12px; }
+.run-feedback.is-min{ padding-top:16px; padding-bottom:16px; }
+.run-feedback.is-min #fbBody{ display:none; }
 .run-feedback p{ font-size:14.5px; line-height:1.6; color:rgba(22,21,39,0.8); margin-bottom:14px; }
 .run-feedback form{ margin-top:16px; display:flex; flex-direction:column; gap:14px; }
 .run-feedback form[hidden]{ display:none; }
@@ -327,7 +331,8 @@ body.auth-pending{ visibility:hidden; }
     </div><!-- /sop-card -->
 
     <section class="run-feedback" id="feedback" aria-label="Form feedback">
-      <h2>Notice something?</h2>
+      <h2><button type="button" class="run-fb-head" id="fbToggle" aria-expanded="true" aria-controls="fbBody"><span>Notice something?</span><span class="phase-edit" id="fbToggleLabel">Minimise</span></button></h2>
+      <div id="fbBody">
       <p>Got a recommendation? If you spot an error, or have an idea that would make this form better, let us know.</p>
       <button type="button" class="btn btn-ghost" id="fbOpen" aria-expanded="false" aria-controls="fbForm">Form feedback</button>
       <form id="fbForm" hidden novalidate>
@@ -335,6 +340,7 @@ body.auth-pending{ visibility:hidden; }
         <div><label for="fbComment">Comment</label><textarea id="fbComment" maxlength="2000" placeholder="What did you notice, or what would you change?"></textarea></div>
         <div class="run-actions"><button type="submit" class="btn" id="fbSend">Send feedback</button><p id="fbStatus" role="status"></p></div>
       </form>
+      </div>
     </section>
 
   </div><!-- /sop-list -->
@@ -645,6 +651,13 @@ function runKeys(e){
 }
 
 function initFeedback(){
+  var card = document.getElementById('feedback'), tg = document.getElementById('fbToggle'), lab = document.getElementById('fbToggleLabel');
+  function setMin(min){
+    card.classList.toggle('is-min', min); tg.setAttribute('aria-expanded', String(!min)); lab.textContent = min ? 'Open' : 'Minimise';
+    try { localStorage.setItem('ue-fb-min', min ? '1' : '0'); } catch(e){}
+  }
+  try { if(localStorage.getItem('ue-fb-min') === '1') setMin(true); } catch(e){}
+  tg.addEventListener('click', function(){ setMin(!card.classList.contains('is-min')); });
   var open = document.getElementById('fbOpen'), form = document.getElementById('fbForm'), status = document.getElementById('fbStatus');
   open.addEventListener('click', function(){
     form.hidden = !form.hidden; open.setAttribute('aria-expanded', String(!form.hidden));
